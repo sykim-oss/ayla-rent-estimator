@@ -446,7 +446,18 @@ function pumpGeo() {
       const lat = +h.lat, lng = +h.lon, ok = lat > 37.4 && lat < 37.72 && lng > 126.75 && lng < 127.2 && (!gu || (h.display_name || '').includes(gu));
       done(ok ? [lat, lng, (h.class === 'place' || h.class === 'boundary') ? 1 : 0] : null); }).catch(() => done(undefined));
 }
-function distText(c) { const g = GEO[c.key]; return TARGET && g ? fmt(AylaCalc.haversine({ lat: TARGET[0], lng: TARGET[1] }, { lat: g[0], lng: g[1] })) + 'm' : ''; }
+// 주소 검색이 엉뚱한 곳을 돌려준 단지는 빼요: 다른 단지들 가운데점에서 2km 넘게, 보통 거리의 3배 넘게 떨어진 경우
+let OUTLIER = new Set();
+function findOutliers(list) {
+  const gs = list.map(c => [c.key, GEO[c.key]]).filter(x => x[1]); OUTLIER = new Set();
+  if (gs.length < 4) return;
+  const med = a => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+  const ctr = { lat: med(gs.map(x => x[1][0])), lng: med(gs.map(x => x[1][1])) };
+  const d = gs.map(([k, g]) => [k, AylaCalc.haversine(ctr, { lat: g[0], lng: g[1] })]), md = med(d.map(x => x[1]));
+  d.forEach(([k, v]) => { if (v > 2000 && v > 3 * md) OUTLIER.add(k); });
+}
+const geoOf = c => OUTLIER.has(c.key) ? null : GEO[c.key];
+function distText(c) { const g = geoOf(c); return TARGET && g ? fmt(AylaCalc.haversine({ lat: TARGET[0], lng: TARGET[1] }, { lat: g[0], lng: g[1] })) + 'm' : ''; }
 function placeMap(r) {
   if (!window.L) { $('mapNote').textContent = '지도를 불러오지 못했어요'; return; }
   if (!MAP) { MAP = L.map('map', { scrollWheelZoom: false }); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(MAP); MLAYER = L.layerGroup().addTo(MAP); MAP.setView([37.5665, 126.978], 12); }
@@ -454,16 +465,16 @@ function placeMap(r) {
   GEOQ = []; TARGET = null; TFAIL = false; TAPPROX = false;
   const draw = () => {
     if (id !== RUNID) return;
-    MLAYER.clearLayers(); const pts = [];
-    list.forEach(c => { const g = GEO[c.key]; if (!g) return; pts.push(g);
+    MLAYER.clearLayers(); const pts = []; findOutliers(list);
+    list.forEach(c => { const g = geoOf(c); if (!g) return; pts.push(g);
       L.circleMarker(g, { radius: 5 + Math.min(c.n, 12) * 0.7, color: '#fff', weight: 1.5, fillColor: COLORS[c.cls], fillOpacity: .9 }).addTo(MLAYER)
         .bindTooltip(`<b>${esc(c.name)}</b><br>${c.n}건 · 평균 ${fmt(c.m2, 1)}㎡<br>평당 ${fmt(c.nocPy, 1)}만원 · ${CLS[c.cls]}`); });
-    if (!TARGET && TFAIL) { const hit = list.find(c => c.road && q.includes(c.road) && GEO[c.key]) || list.find(c => c.cls === '채택' && GEO[c.key]); if (hit) { TARGET = GEO[hit.key].slice(0, 2); TAPPROX = true; } }
+    if (!TARGET && TFAIL) { const hit = list.find(c => c.road && q.includes(c.road) && geoOf(c)) || list.find(c => c.cls === '채택' && geoOf(c)); if (hit) { TARGET = geoOf(hit).slice(0, 2); TAPPROX = true; } }
     if (TARGET) { pts.push(TARGET); [500, 1000].forEach(m => L.circle(TARGET, { radius: m, color: '#d1242f', weight: 1, dashArray: '4 6', fill: false }).addTo(MLAYER));
       L.circleMarker(TARGET, { radius: 9, color: '#fff', weight: 2, fillColor: '#d1242f', fillOpacity: 1 }).addTo(MLAYER).bindTooltip(TAPPROX ? '대상 (대략 위치)' : '대상', { permanent: true, direction: 'top', offset: [0, -8] }); }
     if (pts.length) MAP.fitBounds(L.latLngBounds(pts).pad(0.15), { maxZoom: 16 });
     document.querySelectorAll('#survey tr').forEach(tr => { const c = list.find(x => x.key === tr.dataset.key); if (c) tr.querySelector('.dist').textContent = distText(c); });
-    const found = list.filter(c => GEO[c.key]).length, waiting = list.filter(c => !(c.key in GEO)).length;
+    const found = list.filter(c => geoOf(c)).length, waiting = list.filter(c => !(c.key in GEO)).length;
     $('mapNote').textContent = (waiting ? `위치 찾는 중 (${found}/${list.length})` : `${found}개 단지 표시`) + (TAPPROX ? ' · 대상은 대략 위치예요. 도로명 주소로 넣으면 정확해요' : '');
   };
   const rm = q.match(/([가-힣0-9]+(?:로|길))\s*(\d+(?:-\d+)?)/), jm = q.match(/([가-힣0-9]+(?:동|가))\s*(\d+(?:-\d+)?)(?!\S*(?:로|길))/);
