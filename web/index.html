@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아일라 가능가 조회</title>
+<style>
+  :root { --ink:#1f2328; --muted:#6a737d; --line:#e1e4e8; --key:#e8f5e9; --in:#fff8e1; --accent:#2f6f4f; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", Arial, sans-serif; color: var(--ink); margin: 0; background: #fafbfc; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } .sub { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  label { display: grid; grid-template-columns: 1fr 140px; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 8px; }
+  input, select { width: 100%; padding: 6px 8px; border: 1px solid #d0d7de; border-radius: 6px; background: var(--in); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { background: #f3f5f7; font-weight: 600; }
+  tr.key td { background: var(--key); font-weight: 600; }
+  .headline { font-size: 15px; line-height: 1.6; background: var(--key); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+  .warn { color: #b42318; font-size: 13px; margin: 8px 0 0; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  details { margin-top: 16px; } summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  textarea { width: 100%; height: 90px; font-size: 12px; }
+  button { padding: 6px 12px; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .comps { max-height: 360px; overflow: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>아일라 가능가 조회</h1>
+  <p class="sub">주변 오피스텔 전월세 실거래로 시장 임대료를 잡고, 아일라가 낼 수 있는 임차료와 임차 구조를 보여 줍니다. <span id="srcNote"></span></p>
+  <div class="grid">
+    <section>
+      <h2>물건 정보</h2>
+      <label>물건명 <input id="name" value="테라289"></label>
+      <label>기준 단지 (좌표) <select id="anchor"><option value="">좌표 직접 입력</option></select></label>
+      <label>위도 <input id="lat" type="number" step="0.000001" placeholder="예: 37.5446"></label>
+      <label>경도 <input id="lng" type="number" step="0.000001" placeholder="예: 127.0557"></label>
+      <label>구 <select id="gu"></select></label>
+      <label>실 전용면적(㎡) <input id="m2" type="number" step="0.1" value="15"></label>
+      <label>세대수 <input id="units" type="number" value="150"></label>
+      <h2 style="margin-top:16px">조회 조건</h2>
+      <label>비교 지역 방식 <select id="areaMode"><option selected>동</option><option>구</option><option>반경</option></select></label>
+      <label>비교할 동 (쉼표) <input id="dongs" value="성수동1가,성수동2가,송정동"></label>
+      <label>함께 볼 인접 구 (쉼표) <input id="gus" value=""></label>
+      <label>반경(m, 반경 방식) <select id="radius"><option>300</option><option selected>500</option><option>1000</option><option>2000</option></select></label>
+      <label>조회 기간(개월) <input id="months" type="number" value="12"></label>
+      <label>기준일 <input id="baseDate" type="date"></label>
+      <label>면적대 범위(±%) <input id="band" type="number" value="30"></label>
+      <label>계약 유형 <select id="type"><option>전체</option><option>월세</option><option>전세</option></select></label>
+      <label>계약 구분 <select id="contract"><option>전체</option><option>신규</option></select></label>
+      <label>비교 주택 유형 <select id="kinds"><option>오피스텔</option><option>오피스텔+원룸형</option></select></label>
+      <label>결과에 쓸 기준 <select id="basis"><option>전체</option><option>면적대</option></select></label>
+      <label>입지 보정 <input id="siteAdj" type="number" step="0.01" value="1.00"></label>
+      <details>
+        <summary>실거래 CSV 붙여넣기</summary>
+        <p class="note">구분, 단지명, 면적(㎡), 보증금, 월세 열이 있는 CSV(실거래가 지도에서 내려받은 파일 등)를 붙여넣으면 그 데이터로 계산합니다. 좌표가 없는 거래는 반경과 상관없이 포함돼요.</p>
+        <textarea id="csv"></textarea>
+        <button id="loadCsv" type="button">이 데이터로 계산</button>
+      </details>
+    </section>
+    <section>
+      <div class="headline" id="headline"></div>
+      <table>
+        <thead><tr><th>결과</th><th>면적대 기준</th><th>전체 평균 (기존 방식)</th></tr></thead>
+        <tbody id="out"></tbody>
+      </table>
+      <p class="warn" id="warn"></p>
+      <p class="note" id="vsBand"></p>
+      <h2 style="margin-top:18px">민감도: 아일라 판매가별 손익 (월, 만원, 공실 반영)</h2>
+      <table><thead id="sensHead"></thead><tbody id="sens"></tbody></table>
+      <p class="note">판매가 = MG 실당 × (1 + 가산율). GP는 운영비 반영 전입니다.</p>
+      <details>
+        <summary>근거 거래 보기 (<span id="nComps">0</span>건)</summary>
+        <div class="comps"><table><thead><tr><th>단지명</th><th>동</th><th>유형</th><th>구분</th><th>계약일</th><th>㎡</th><th>보증금</th><th>월세</th><th>환산월세</th><th>NOC/평</th><th>거리(m)</th><th>면적대</th></tr></thead><tbody id="comps"></tbody></table></div>
+      </details>
+    </section>
+  </div>
+</main>
+<script src="calc.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 0) => (x == null || isNaN(x)) ? '-' : x.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = x => (x >= 0 ? '+' : '') + Math.round(x * 100) + '%';
+let A, DEALS = [];
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+async function init() {
+  A = await (await fetch('assumptions.json')).json();
+  const data = await (await fetch('data/deals.json')).json();
+  DEALS = data.deals; $('srcNote').textContent = '데이터: ' + (data.source || '') + (data.updated ? ' (갱신 ' + data.updated + ')' : '');
+  Object.keys(A.regionWeights).forEach(g => $('gu').add(new Option(g, g)));
+  $('gu').value = '성동구';
+  $('baseDate').value = data.updated || new Date().toISOString().slice(0, 10);
+  fillAnchors();
+  document.querySelectorAll('input,select').forEach(el => el.addEventListener('input', run));
+  $('anchor').addEventListener('change', () => {
+    const [la, ln] = ($('anchor').value || ',').split(','); $('lat').value = la; $('lng').value = ln; run();
+  });
+  $('loadCsv').addEventListener('click', () => { const rows = parseCsv($('csv').value); if (rows.length) { DEALS = rows; $('srcNote').textContent = '데이터: 붙여넣은 CSV ' + rows.length + '건'; fillAnchors(); run(); } else alert('읽을 수 있는 행이 없어요. 열 이름을 확인해 주세요.'); });
+  run();
+}
+function fillAnchors() {
+  const sel = $('anchor'); sel.length = 1; const seen = new Set();
+  DEALS.filter(d => d.lat != null).forEach(d => { const k = d.name + '|' + d.addr; if (!seen.has(k)) { seen.add(k); sel.add(new Option(d.name + ' (' + d.addr + ')', d.lat + ',' + d.lng)); } });
+}
+function parseCsv(text) {
+  const lines = text.trim().split(/\r?\n/).map(l => l.split(/,|\t/).map(s => s.trim().replace(/^"|"$/g, '')));
+  if (lines.length < 2) return [];
+  const h = lines[0]; const find = f => h.findIndex(f);
+  const iT = find(x => x.includes('구분')), iN = find(x => x.includes('단지')), iM = find(x => x === '㎡' || x.includes('면적') && x.includes('㎡') || x === '면적㎡'),
+        iD = find(x => x.includes('보증금')), iR = find(x => x === '월세' || x.startsWith('월세(')), iDate = find(x => x.includes('계약')),
+        iLat = find(x => x.includes('위도') || x === 'lat'), iLng = find(x => x.includes('경도') || x === 'lng'), iA = find(x => x.includes('주소') || x.includes('도로명'));
+  const num = s => Number(String(s || '').replace(/[^0-9.\-]/g, ''));
+  return lines.slice(1).map(c => ({ type: c[iT] || (num(c[iR]) > 0 ? '월세' : '전세'), name: c[iN] || '', addr: iA >= 0 ? c[iA] : '', date: iDate >= 0 ? c[iDate] : null,
+    m2: num(c[iM]), dep: num(c[iD]), rent: num(c[iR]) || 0, lat: iLat >= 0 ? num(c[iLat]) : null, lng: iLng >= 0 ? num(c[iLng]) : null })).filter(r => r.m2 > 0);
+}
+function run() {
+  const lat = parseFloat($('lat').value), lng = parseFloat($('lng').value);
+  const inp = { m2: +$('m2').value, units: +$('units').value, radius: +$('radius').value, months: +$('months').value, baseDate: $('baseDate').value,
+    band: +$('band').value / 100, type: $('type').value, basis: $('basis').value, regionWeight: A.regionWeights[$('gu').value] ?? 1,
+    siteAdj: +$('siteAdj').value || 1, lat: isNaN(lat) ? null : lat, lng: isNaN(lng) ? null : lng,
+    areaMode: $('areaMode').value, gu: $('gu').value, contract: $('contract').value, kinds: $('kinds').value,
+    dongs: $('dongs').value.split(',').map(x => x.trim()).filter(Boolean), gus: $('gus').value.split(',').map(x => x.trim()).filter(Boolean) };
+  const r = AylaCalc.compute(DEALS, inp, A), s = r.sel;
+  $('headline').innerHTML = `<b>${esc($('name').value)}</b> (${inp.basis === '면적대' ? '면적대 기준' : '전체 평균 기준'})<br>` +
+    `고정임차료 실당 <b>${fmt(s.fix)}만원</b>, 월 ${fmt(s.fixMonth)}만원 (연 ${fmt(s.fixYearEok, 1)}억원)<br>` +
+    `또는 MG 실당 <b>${fmt(s.mg)}만원</b> (월 ${fmt(s.mgMonth)}만원) + MG 초과 매출의 ${Math.round(A.rs * 100)}%<br>` +
+    `<span class="note">근거: ${inp.areaMode === '반경' ? '반경 ' + inp.radius + 'm' : inp.areaMode === '동' ? inp.dongs.join(', ') : [inp.gu].concat(inp.gus).join(', ')} 실거래 ${s.n}건, 기준 NOC ${fmt(s.base, 1)}만원/평, 실 ${r.unitPy}평</span>`;
+  const L = [['표본 수 (건)', 'n', 0], ['평균 NOC (만원/평)', 'mean', 1], ['중위 NOC (만원/평)', 'median', 1], ['기준 NOC (만원/평)', 'base', 1],
+    ['시장 환산월세 (실당, 만원)', 'market', 1], ['고정임차료 (실당, 만원)', 'fix', 1, 1], ['고정임차료 월 총액 (만원)', 'fixMonth', 0], ['고정임차료 연 총액 (억원)', 'fixYearEok', 1],
+    ['고정임차료 전용평당 NOC (만원/평)', 'fixNoc', 1], ['MG (실당, 만원)', 'mg', 1, 1], ['MG 월 총액 (만원)', 'mgMonth', 0]];
+  $('out').innerHTML = L.map(([k, f, d, key]) => `<tr class="${key ? 'key' : ''}"><td>${k}</td><td>${fmt(r.band[f], d)}</td><td>${fmt(r.all[f], d)}</td></tr>`).join('') +
+    `<tr><td>적용 프리미엄 (고정 / MG)</td><td>${pct(r.band.fixP)} / ${pct(r.band.mgP)}</td><td>${pct(r.all.fixP)} / ${pct(r.all.mgP)}</td></tr>`;
+  $('warn').textContent = r.lowSample ? `면적대 표본이 ${r.band.n}건이라 적어요. 범위를 넓히거나 전체 평균을 함께 보세요.` : '';
+  $('vsBand').textContent = `참고: 기존 방식 가능가는 같은 면적대 시세보다 고정 ${pct(r.vsBand.fix)}, MG ${pct(r.vsBand.mg)} 수준입니다.`;
+  $('sensHead').innerHTML = '<tr><th>판매가 가산율</th>' + r.sens.map(x => `<th>${pct(x.x)}</th>`).join('') + '</tr>';
+  const S = [['아일라 판매가 (실당)', 'price', 1], ['아일라 월 매출', 'rev', 0], ['건물주 수입 (MG+RS)', 'landlord', 0], ['아일라 GP (MG+RS)', 'gpMgRs', 0], ['아일라 GP (고정임차료)', 'gpFixed', 0]];
+  $('sens').innerHTML = S.map(([k, f, d]) => `<tr><td>${k}</td>${r.sens.map(x => `<td>${fmt(x[f], d)}</td>`).join('')}</tr>`).join('');
+  const comps = r.rows.filter(x => x.inBase).sort((a, b) => b.nocPy - a.nocPy);
+  $('nComps').textContent = comps.length;
+  $('comps').innerHTML = comps.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.dong || '')}</td><td>${esc(x.kind || '')}</td><td>${esc(x.type)}</td><td>${esc(x.date || '-')}</td><td>${fmt(x.m2, 1)}</td><td>${fmt(x.dep)}</td><td>${fmt(x.rent)}</td><td>${fmt(x.conv, 1)}</td><td>${fmt(x.nocPy, 1)}</td><td>${x.dist == null ? '-' : fmt(x.dist)}</td><td>${x.inBand ? '✓' : ''}</td></tr>`).join('');
+}
+init();
+</script>
+</body>
+</html>
