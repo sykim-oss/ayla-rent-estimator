@@ -90,7 +90,7 @@
     const grp = cls => { const cs = list.filter(c => cls.includes(c.cls)), n = cs.reduce((t, c) => t + c.n, 0);
       return { count: cs.length, n, nocPy: n ? cs.reduce((t, c) => t + c.nocPy * c.n, 0) / n : 0,
         lo: cs.length ? Math.min(...cs.map(c => c.nocPy)) : 0, hi: cs.length ? Math.max(...cs.map(c => c.nocPy)) : 0 }; };
-    return { list, median: M, minDeals, band, adopted: grp(['채택']), premium: grp(['프리미엄']), low: grp(['저가', '소규모']),
+    return { list, median: M, minDeals, band, adopted: grp(['채택']), premium: grp(['프리미엄']), low: grp(['저가', '소규모']), lowOnly: grp(['저가']), small: grp(['소규모']),
       adoptedKeys: new Set(list.filter(c => c.cls === '채택').map(c => c.key)) };
   }
   // 주소 문자열 -> 구·동 찾기 (거래 데이터의 지번 주소·도로명·단지명으로 찾음, 외부 서비스 없음)
