@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>아일라 가능가 조회</title>
-<meta name="description" content="아일라 가능가 조회 (내부용)">
+<title>아일라 공유주거 제안가 산출</title>
+<meta name="description" content="아일라 공유주거 제안가 산출 (내부용)">
 <link rel="icon" href="img/favicon-64.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -141,7 +141,7 @@
 <body>
 <header>
   <div class="hrow">
-    <h1><a href="./" id="home" class="home" title="처음 화면으로"><img src="img/logo-white.png" alt="Ayla">가능가 조회</a></h1>
+    <h1><a href="./" id="home" class="home" title="처음 화면으로"><img src="img/logo-white.png" alt="Ayla">공유주거 제안가 산출</a></h1>
     <span class="pill" id="period">불러오는 중</span>
     <span class="pill mine" id="mine" hidden>내 설정 적용 중</span>
     <form class="search" id="form">
@@ -156,7 +156,7 @@
 
 <main id="lookup">
   <div id="empty" class="card guide">
-    <div class="ghero"><img src="img/chars-row.png" alt=""><h2>주소만 넣으면 아일라 가능가가 나와요</h2></div>
+    <div class="ghero"><img src="img/chars-row.png" alt=""></div>
     <div class="steps">
       <div class="step"><span class="n">1</span><b>주소 넣기</b></div>
       <div class="step"><span class="n">2</span><b>면적·세대수 넣기</b></div>
@@ -382,7 +382,7 @@ async function init() {
   $('openSettings').addEventListener('click', () => showSettings($('settings').hidden));
   $('closeSettings').addEventListener('click', () => showSettings(false));
   $('resetSettings').addEventListener('click', () => { if (confirm('설정을 모두 기본값으로 되돌릴까요?')) { localStorage.removeItem(KEY); applySaved(); renderSettings(); } });
-  $('exportSettings').addEventListener('click', () => { const b = new Blob([JSON.stringify(loadSaved(), null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '아일라가능가_설정.json'; document.body.appendChild(a); a.click(); a.remove(); });
+  $('exportSettings').addEventListener('click', () => { const b = new Blob([JSON.stringify(loadSaved(), null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '아일라제안가_설정.json'; document.body.appendChild(a); a.click(); a.remove(); });
   $('importSettings').addEventListener('click', () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
     i.onchange = () => i.files[0] && i.files[0].text().then(t => { try { const s = JSON.parse(t); if (typeof s !== 'object' || !s) throw 0; localStorage.setItem(KEY, JSON.stringify({ query: s.query || {}, assume: s.assume || {}, dong: s.dong || {} })); applySaved(); renderSettings(); } catch (e) { alert('설정 파일을 읽지 못했어요.'); } }); i.click(); });
   $('loadCsv').addEventListener('click', () => { const rows = parseCsv($('csv').value); if (rows.length) { DEALS = rows; META = { source: '붙여넣은 CSV' }; $('period').textContent = '붙여넣은 CSV ' + rows.length + '건'; showSettings(false); if ($('q').value.trim()) search(); } else alert('읽을 수 있는 행이 없어요. 열 이름을 확인해 주세요.'); });
@@ -620,7 +620,7 @@ function buildReport() {
   const area = AREA.map(a => a.split(' ')[1] || a).join('·');
   let pno = 1; const sheet = (crumb, k, h, body) => `<section class="sheet"><div class="crumb">${crumb}</div><div class="pno">${++pno}</div><h3><span class="k">${k}</span>${h}</h3>${body}<div class="foot"><span>실거래 기준 추정치이며, 실제 조건은 협의로 정해져요.</span><img src="img/logo-orange.png" alt=""></div></section>`;
   const prem = s.market ? s.fix / s.market - 1 : 0, mgp = s.market ? s.mg / s.market - 1 : 0;
-  const cover = `<section class="sheet cover"><div class="eyebrow">Co-Living Operations Review</div><h2>${esc(title)}<br>공유주거 아일라 가능가 검토</h2><div class="bar"></div>
+  const cover = `<section class="sheet cover"><div class="eyebrow">Co-Living Operations Review</div><h2>${esc(title)}<br>아일라 공유주거 제안가 산출</h2><div class="bar"></div>
     <div class="meta">${esc(guName)} ${esc(dongName)} · 총 ${fmt(G.U)}세대<br>${esc(typeTxt)}</div><img class="chars" src="img/chars-row.png" alt="">
     <div class="bottom"><span>${ym}</span><span><img src="img/logo-white.png" alt="Ayla">(주)아일라애니웨어</span></div></section>`;
   const p1 = sheet('01 — 가능가 요약', '가능가 요약:', `${fmt(G.U)}세대 일괄 운영, 고정임차료 / MG + 매출 배분 2개 구조`,
@@ -666,10 +666,10 @@ function download(name, rows) {
   const blob = new Blob(['\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-const fileBase = () => ('아일라가능가_' + LAST.dongName + '_' + new Date().toISOString().slice(0, 10)).replace(/[\\/:*?"<>|\s]/g, '_');
+const fileBase = () => ('아일라제안가_' + LAST.dongName + '_' + new Date().toISOString().slice(0, 10)).replace(/[\\/:*?"<>|\s]/g, '_');
 function dlSummary() {
   if (!LAST) return; const { r, inp } = LAST, R = n => n == null ? '' : Math.round(n * 10) / 10;
-  const rows = [['아일라 가능가 조회 결과'], ['조회일', new Date().toISOString().slice(0, 10)], ['검색 주소', $('q').value.trim()],
+  const rows = [['아일라 공유주거 제안가 산출 결과'], ['조회일', new Date().toISOString().slice(0, 10)], ['검색 주소', $('q').value.trim()],
     ['비교 동', AREA.join(', ')], ['전용면적(㎡, A타입)', inp.m2], ['전용면적(평, A타입)', r.unitPy], ['총 세대수', LAST.G.U], ['결과 기준', BASIS_NAME[inp.basis] || '전체 평균'],
     ['비교 주택 유형', inp.kinds], ['계약 유형 / 구분', inp.type + ' / ' + inp.contract], ['동 가중치', inp.regionWeight], ['입지 보정', inp.siteAdj],
     ['전월세 전환율(연)', A.conversionRate], ['실거래 데이터', META.source || ''], [],
