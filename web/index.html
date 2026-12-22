@@ -201,7 +201,7 @@
   </details>
 </main>
 
-<script src="calc.js"></script>
+<script src="calc.js?v=20261222b"></script>
 <script>
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 0) => (x == null || isNaN(x)) ? '-' : x.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -398,7 +398,7 @@ function renderSurvey(r) {
   $('survey').innerHTML = sv.list.map(c => `<tr data-key="${esc(c.key)}"><td>${esc(c.name)}</td><td>${esc(c.road)} (${esc(c.dong)})</td><td>${c.n}건</td><td>${fmt(c.m2, 1)}㎡</td><td>${fmt(c.conv)}만원</td><td>${fmt(c.nocPy, 1)}만원</td><td class="dist">${distText(c)}</td><td><span class="tag ${c.cls}">${CLS[c.cls]}</span></td></tr>`).join('');
   const row = (k, g) => `<tr><td>${k}</td><td>${g.count}개 단지</td><td>${g.n}건</td><td>평당 ${g.count ? fmt(g.nocPy, 1) + '만원' : '-'}</td></tr>`;
   $('surveySum').innerHTML = `<tr class="sum"><td>채택</td><td>${sv.adopted.count}개 단지</td><td>${sv.adopted.n}건</td><td>평당 ${fmt(sv.adopted.nocPy, 1)}만원</td></tr>` +
-    row('제외 (프리미엄)', sv.premium) + row('제외 (저가)', sv.lowOnly) + row('제외 (거래 적음)', sv.small);
+    row('제외 (프리미엄)', sv.premium) + (sv.lowOnly ? row('제외 (저가)', sv.lowOnly) + row('제외 (거래 적음)', sv.small) : row('제외 (저가·거래 적음)', sv.low));
   $('surveyNote').textContent = `중위 ${fmt(sv.median, 1)}만원 ±${Math.round(sv.band * 100)}% 안, 거래 ${sv.minDeals}건 이상 단지를 채택. 환산월세 = 월세 + 보증금 ${fmt(A.conversionRate * 100, 1)}%/12`;
 }
 function renderTypes(rs) {
