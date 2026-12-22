@@ -23,7 +23,9 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
-        run: python scripts/fetch_deals.py --gu "${{ github.event.inputs.gu || vars.DEFAULT_GU || '11200,11215' }}" --months "${{ github.event.inputs.months || '12' }}"
+        run: |
+          if [ -z "$DATA_GO_KR_KEY" ] || [ -z "$KAKAO_REST_KEY" ]; then echo "API 키가 등록되지 않아 건너뜀"; exit 0; fi
+          python scripts/fetch_deals.py --gu "${{ github.event.inputs.gu || vars.DEFAULT_GU || '11200,11215' }}" --months "${{ github.event.inputs.months || '12' }}"
       - name: 저장
         run: |
           git config user.name "github-actions"
