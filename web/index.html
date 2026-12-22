@@ -27,10 +27,10 @@
   .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0; }
   @media (max-width: 900px) { .steps { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
-  .step { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fffdfb; }
+  .step { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fffdfb; display: flex; align-items: center; gap: 10px; }
   .step .n { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 13px; font-weight: 700; align-items: center; justify-content: center; }
   .step:nth-child(even) .n { background: var(--teal); }
-  .step b { display: block; margin: 8px 0 4px; font-size: 15px; }
+  .step b { font-size: 15px; }
   .step p { margin: 0; color: #555; font-size: 13px; line-height: 1.55; }
   .tips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; font-size: 13px; color: #555; border-top: 1px solid var(--line); padding-top: 14px; }
   @media (max-width: 700px) { .tips { grid-template-columns: 1fr; } }
@@ -153,18 +153,12 @@
 
 <main id="lookup">
   <div id="empty" class="card guide">
-    <div class="ghero"><img src="img/chars-row.png" alt=""><h2>주소만 넣으면 아일라 가능가가 나와요</h2><p>주변 오피스텔 실거래로 시세를 잡고, 아일라가 낼 수 있는 고정임차료와 MG를 계산해요.</p></div>
+    <div class="ghero"><img src="img/chars-row.png" alt=""><h2>주소만 넣으면 아일라 가능가가 나와요</h2></div>
     <div class="steps">
-      <div class="step"><span class="n">1</span><b>주소 넣기</b><p>위 검색창에 도로명, 지번, 동 이름, 단지명 중 아무거나 넣어요. 띄어쓰기는 없어도 돼요. 예: 봉은사로314</p></div>
-      <div class="step"><span class="n">2</span><b>면적과 세대수</b><p>전용㎡와 세대수를 넣고 조회를 눌러요. 타입이 여러 개면 결과 화면의 "+ 타입 추가"로 더해요.</p></div>
-      <div class="step"><span class="n">3</span><b>결과 확인</b><p>고정임차료, MG, 시장 시세가 나와요. 비교 동 버튼으로 비교 지역을 넓히거나 줄이고, 지도와 인근 시세 조사로 근거를 봐요.</p></div>
-      <div class="step"><span class="n">4</span><b>내려받기</b><p>"제안서 양식·PDF"로 제안서처럼 인쇄하거나 PDF로 저장해요. CSV 내려받기와 링크 복사도 돼요.</p></div>
-    </div>
-    <div class="tips">
-      <div>오른쪽 위 설정에서 지역 가중치, 프리미엄, 조회 기준을 바꿀 수 있어요. 바꾼 값은 이 브라우저에만 저장돼요.</div>
-      <div>왼쪽 위 Ayla 로고를 누르면 언제든 이 화면으로 돌아와요.</div>
-      <div id="guideData">국토교통부 실거래가 기준이에요.</div>
-      <div>결과는 실거래 기준 추정치이고, 실제 조건은 협의로 정해져요.</div>
+      <div class="step"><span class="n">1</span><b>주소 넣기</b></div>
+      <div class="step"><span class="n">2</span><b>면적·세대수 넣기</b></div>
+      <div class="step"><span class="n">3</span><b>결과 확인</b></div>
+      <div class="step"><span class="n">4</span><b>제안서 양식·PDF 받기</b></div>
     </div>
     <div class="examples"><button class="btn ghost" id="example" type="button">예시: 테라289</button><button class="btn ghost" id="example3" type="button">예시: 하왕십리 3개 타입</button></div>
   </div>
@@ -365,7 +359,6 @@ async function init() {
   $('example').addEventListener('click', example);
   $('example3').addEventListener('click', example3);
   $('home').addEventListener('click', goHome);
-  $('guideData').textContent = `국토교통부 실거래가 ${data.period || ''} 신고분 ${DEALS.length.toLocaleString()}건 (서울 오피스텔·원룸형) 기준이에요.`;
   $('dlSummary').addEventListener('click', dlSummary);
   $('dlDeals').addEventListener('click', dlDeals);
   $('print').addEventListener('click', () => showPreview(true));
