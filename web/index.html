@@ -208,7 +208,7 @@ function run() {
   $('empty').hidden = true; $('result').hidden = false;
   const nm = $('name').value.trim();
   $('title').textContent = (nm ? nm + ' · ' : '') + $('q').value.trim();
-  $('resolved').textContent = `${RES.how}로 ${guName} ${dongName}을(를) 찾았어요 · 전용 ${inp.m2}㎡ (${r.unitPy}평) · ${fmt(inp.units)}세대 · ${inp.basis === '면적대' ? '면적대 기준' : '전체 평균 기준'}`;
+  $('resolved').textContent = `${guName} ${dongName} (찾은 기준: ${RES.how}) · 전용 ${inp.m2}㎡ (${r.unitPy}평) · ${fmt(inp.units)}세대 · ${inp.basis === '면적대' ? '면적대 기준' : '전체 평균 기준'}`;
   $('hFix').textContent = fmt(s.fix) + '만원';
   $('hFixS').textContent = `월 ${fmt(s.fixMonth)}만원 · 연 ${fmt(s.fixYearEok, 1)}억원 · 평당 ${fmt(s.fixNoc, 1)}만원`;
   $('hMg').textContent = fmt(s.mg) + '만원';
