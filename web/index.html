@@ -85,7 +85,7 @@
   .sheet .crumb { color: #c4663a; font-size: 8.5pt; } .sheet .pno { position: absolute; top: 13mm; right: 17mm; color: #888; font-size: 8.5pt; }
   .sheet h3 { margin: 3mm 0 7mm; font-weight: 400; font-size: 19pt; line-height: 1.35; } .sheet h3 .k { color: #c4663a; display: block; }
   .sheet table { font-size: 9pt; } .sheet th { background: none; border-bottom: 1px solid #c9a48f; color: #8a6a58; font-weight: 400; }
-  .sheet td { border-bottom: 1px solid #f0e6df; padding: 5px 6px; } .sheet tr.sum td { background: #f6f1ec; }
+  .sheet td { border-bottom: 1px solid #f0e6df; padding: 5px 6px; } .sheet table.survey td:nth-child(2), .sheet table.survey th:nth-child(2) { text-align: left; } .sheet tr.sum td { background: #f6f1ec; }
   .sheet .rows { display: grid; grid-template-columns: 34mm 1fr; border-top: 1px solid #c9a48f; margin-top: 5mm; }
   .sheet .rows div { padding: 2.6mm 0; border-bottom: 1px solid #f0e6df; } .sheet .rows .rk { color: #c4663a; }
   .sheet .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin-top: 4mm; }
@@ -583,7 +583,7 @@ function buildReport() {
   const rowsC = sv.list.slice(0, 13).map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.road)} (${esc(c.dong)})</td><td>${c.n}건</td><td>${fmt(c.m2, 1)}㎡</td><td>${fmt(c.conv)}만원</td><td>${fmt(c.nocPy, 1)}만원</td><td>${distText(c)}</td><td>${CLS[c.cls]}</td></tr>`).join('');
   const sumRow = (k, g, note) => `<tr class="${k === '채택' ? 'sum' : ''}"><td>${k} ${g.count}개 단지</td><td>${note}</td><td>${g.n}건</td><td></td><td></td><td>${g.count ? fmt(g.nocPy, 1) + '만원' : '-'}</td><td></td><td></td></tr>`;
   const p3 = sheet('03 — 인근 시세 조사', '인근 시세 조사:', `${esc(area)} 오피스텔 월세 전용평당 ${fmt(sv.adopted.nocPy, 1)}만 (채택 ${sv.adopted.count}개 단지)`,
-    `<table><thead><tr><th>단지</th><th>위치 (도로명)</th><th>실거래</th><th>평균 전용면적</th><th>평균 환산월세</th><th>전용평당 환산월세</th><th>거리</th><th>구분</th></tr></thead><tbody>${rowsC}
+    `<table class="survey"><thead><tr><th>단지</th><th>위치 (도로명)</th><th>실거래</th><th>평균 전용면적</th><th>평균 환산월세</th><th>전용평당 환산월세</th><th>거리</th><th>구분</th></tr></thead><tbody>${rowsC}
      ${sumRow('채택', sv.adopted, `평당 ${fmt(sv.adopted.lo, 1)}~${fmt(sv.adopted.hi, 1)}만원 구간`)}${sumRow('제외 (프리미엄)', sv.premium, `중위 +${Math.round(sv.band * 100)}% 초과`)}${sumRow('제외 (저가·거래 적음)', sv.low, `중위 -${Math.round(sv.band * 100)}% 미만 또는 ${sv.minDeals}건 미만`)}</tbody></table>
      <div class="rows" style="margin-top:3mm"><div class="rk">집계 기준</div><div>${esc(META.period || '')} 신고분, ${esc(area)}, 환산월세는 보증금 연 ${fmt(A.conversionRate * 100, 1)}% 월할 가산</div></div>`);
   const rowsT = TYPES.map((x, i) => { const c = LAST.rs[i].sel; return `<tr><td>${typeName(i)} (${fmt(LAST.rs[i].unitPy, 1).replace(/\.0$/, '')}평)</td><td>${fmt(x.m2, 1)}㎡</td><td>${x.units}세대</td><td>${fmt(c.market)}만원</td><td>${fmt(c.fix)}만원</td><td>${fmt(c.mg)}만원</td></tr>`; }).join('');
