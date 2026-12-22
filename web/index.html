@@ -18,6 +18,24 @@
   .hrow { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
   header h1 { font-size: 17px; margin: 0; white-space: nowrap; display: flex; align-items: center; gap: 10px; font-weight: 500; }
   header h1 img { height: 26px; display: block; }
+  header h1 a.home { color: #fff; text-decoration: none; display: flex; align-items: center; gap: 10px; }
+  .guide { padding: 28px 30px; }
+  .guide .hero { text-align: center; padding: 6px 0 18px; }
+  .guide .hero img { max-width: 440px; width: 80%; }
+  .guide .hero h2 { font-size: 22px; font-weight: 600; margin: 14px 0 6px; }
+  .guide .hero p { color: var(--muted); margin: 0; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0; }
+  @media (max-width: 900px) { .steps { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
+  .step { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fffdfb; }
+  .step .n { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 13px; font-weight: 700; align-items: center; justify-content: center; }
+  .step:nth-child(even) .n { background: var(--teal); }
+  .step b { display: block; margin: 8px 0 4px; font-size: 15px; }
+  .step p { margin: 0; color: #555; font-size: 13px; line-height: 1.55; }
+  .tips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; font-size: 13px; color: #555; border-top: 1px solid var(--line); padding-top: 14px; }
+  @media (max-width: 700px) { .tips { grid-template-columns: 1fr; } }
+  .tips div::before { content: "·"; color: var(--brand); font-weight: 700; margin-right: 6px; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
   .empty img { display: block; margin: 0 auto 18px; max-width: 420px; width: 80%; opacity: .9; }
   footer { max-width: 1180px; margin: 0 auto; padding: 10px 16px 40px; display: flex; justify-content: space-between; align-items: flex-end; color: var(--muted); font-size: 12px; }
   footer img { height: 46px; opacity: .55; }
@@ -120,7 +138,7 @@
 <body>
 <header>
   <div class="hrow">
-    <h1><img src="img/logo-white.png" alt="Ayla">가능가 조회</h1>
+    <h1><a href="./" id="home" class="home" title="처음 화면으로"><img src="img/logo-white.png" alt="Ayla">가능가 조회</a></h1>
     <span class="pill" id="period">불러오는 중</span>
     <span class="pill mine" id="mine" hidden>내 설정 적용 중</span>
     <form class="search" id="form">
@@ -134,7 +152,23 @@
 </header>
 
 <main id="lookup">
-  <div id="empty" class="card empty"><img src="img/chars-row.png" alt="">주소를 넣고 조회하세요. <button class="btn ghost" id="example" type="button">예시: 테라289</button></div>
+  <div id="empty" class="card guide">
+    <div class="hero"><img src="img/chars-row.png" alt=""><h2>주소만 넣으면 아일라 가능가가 나와요</h2><p>주변 오피스텔 실거래로 시세를 잡고, 아일라가 낼 수 있는 고정임차료와 MG를 계산해요.</p></div>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><b>주소 넣기</b><p>위 검색창에 도로명, 지번, 동 이름, 단지명 중 아무거나 넣어요. 띄어쓰기는 없어도 돼요. 예: 봉은사로314</p></div>
+      <div class="step"><span class="n">2</span><b>면적과 세대수</b><p>전용㎡와 세대수를 넣고 조회를 눌러요. 타입이 여러 개면 결과 화면의 "+ 타입 추가"로 더해요.</p></div>
+      <div class="step"><span class="n">3</span><b>결과 확인</b><p>고정임차료, MG, 시장 시세가 나와요. 비교 동 버튼으로 비교 지역을 넓히거나 줄이고, 지도와 인근 시세 조사로 근거를 봐요.</p></div>
+      <div class="step"><span class="n">4</span><b>내려받기</b><p>"제안서 양식·PDF"로 제안서처럼 인쇄하거나 PDF로 저장해요. CSV 내려받기와 링크 복사도 돼요.</p></div>
+    </div>
+    <div class="tips">
+      <div>오른쪽 위 설정에서 지역 가중치, 프리미엄, 조회 기준을 바꿀 수 있어요. 바꾼 값은 이 브라우저에만 저장돼요.</div>
+      <div>왼쪽 위 Ayla 로고를 누르면 언제든 이 화면으로 돌아와요.</div>
+      <div id="guideData">국토교통부 실거래가 기준이에요.</div>
+      <div>결과는 실거래 기준 추정치이고, 실제 조건은 협의로 정해져요.</div>
+    </div>
+    <div class="examples"><button class="btn ghost" id="example" type="button">예시: 테라289</button><button class="btn ghost" id="example3" type="button">예시: 하왕십리 3개 타입</button></div>
+  </div>
+  <div id="notFound" class="card empty" hidden></div>
 
   <div id="result" hidden>
     <div class="card">
@@ -329,6 +363,9 @@ async function init() {
   $('units').addEventListener('change', syncA);
   $('addType').addEventListener('click', () => { const last = TYPES[TYPES.length - 1] || { m2: 20 }; TYPES.push({ m2: Math.round(last.m2 * 1.4 * 10) / 10, units: 10 }); run(); });
   $('example').addEventListener('click', example);
+  $('example3').addEventListener('click', example3);
+  $('home').addEventListener('click', goHome);
+  $('guideData').textContent = `국토교통부 실거래가 ${data.period || ''} 신고분 ${DEALS.length.toLocaleString()}건 (서울 오피스텔·원룸형) 기준이에요.`;
   $('dlSummary').addEventListener('click', dlSummary);
   $('dlDeals').addEventListener('click', dlDeals);
   $('print').addEventListener('click', () => showPreview(true));
@@ -352,15 +389,25 @@ async function init() {
     if (p.get('view') === 'report') setTimeout(() => showPreview(true), 2500);
   }
 }
+function goHome(e) {
+  if (e) e.preventDefault();
+  if (document.body.classList.contains('preview')) showPreview(false);
+  if (!$('settings').hidden) { $('settings').hidden = true; $('lookup').hidden = false; $('openSettings').textContent = '설정'; }
+  RES = null; LAST = null; TYPES = []; AREA = []; RUNID++; GEOQ = [];
+  $('q').value = ''; $('m2').value = 15; $('units').value = 150;
+  $('result').hidden = true; $('notFound').hidden = true; $('empty').hidden = false;
+  history.replaceState(null, '', location.pathname); window.scrollTo(0, 0);
+}
+function example3() { $('q').value = '성동구 하왕십리동 946-16'; TYPES = [{ m2: 19.8, units: 22 }, { m2: 28.1, units: 22 }, { m2: 36.4, units: 9 }]; $('m2').value = 19.8; $('units').value = 22; search(); }
 function example() { $('q').value = '성동구 성수동2가 아차산로5길 26'; $('m2').value = 15; $('units').value = 150; TYPES = []; search(); }
 const kindOk = d => Q.kinds === '오피스텔+원룸형' || !d.kind || d.kind === '오피스텔';
 function search(keepArea) {
   const q = $('q').value.trim(); if (!q) return;
   RES = AylaCalc.resolveAddress(q, DEALS, GU);
   if (!RES) {
-    $('empty').hidden = false; $('result').hidden = true;
-    $('empty').innerHTML = '“' + esc(q) + '”을(를) 찾지 못했어요. 동 이름이나 도로명으로 다시 넣어 보세요. <button class="btn ghost" id="example2" type="button">예시: 테라289</button>';
-    $('example2').onclick = example; return;
+    $('empty').hidden = true; $('result').hidden = true; $('notFound').hidden = false;
+    $('notFound').innerHTML = '“' + esc(q) + '”을(를) 찾지 못했어요. 동 이름이나 도로명으로 다시 넣어 보세요. <button class="btn ghost" id="example2" type="button">처음 화면 안내 보기</button>';
+    $('example2').onclick = goHome; return;
   }
   if (keepArea !== true || !AREA.length) AREA = AylaCalc.suggestArea(RES.key, DEALS, Q.minN || 15, kindOk);
   run();
@@ -403,7 +450,7 @@ function run() {
   const rs = TYPES.map(t => AylaCalc.compute(DEALS, Object.assign({}, inp, { m2: t.m2, units: t.units }), A));
   const r = rs[0], G = aggregate(rs), s = G.sel, multi = TYPES.length > 1;
   LAST = { r, rs, G, inp, guName, dongName };
-  $('empty').hidden = true; $('result').hidden = false;
+  $('empty').hidden = true; $('notFound').hidden = true; $('result').hidden = false;
   $('title').textContent = $('q').value.trim();
   const adj = [inp.regionWeight !== 1 ? `지역 ×${fmt(inp.regionWeight, 2)}` : '', inp.siteAdj !== 1 ? `입지 ×${fmt(inp.siteAdj, 2)}` : ''].filter(Boolean).join(' · ');
   const size = multi ? `${TYPES.length}개 타입` : `${r.unitPy}평`;
