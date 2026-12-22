@@ -94,7 +94,17 @@
       adoptedKeys: new Set(list.filter(c => c.cls === '채택').map(c => c.key)) };
   }
   // 주소 문자열 -> 구·동 찾기 (거래 데이터의 지번 주소·도로명·단지명으로 찾음, 외부 서비스 없음)
+  // 띄어쓰기 없이 넣은 주소 정리: '봉은사로314' -> '봉은사로 314', '강남구삼성동123' -> '강남구 삼성동 123'
+  function normalizeAddress(q, guList) {
+    let s = String(q || '').replace(/서울특별시|서울시/g, ' 서울 ').replace(/^서울(?=[가-힣])/, '서울 ');
+    (guList || []).forEach(g => { s = s.split(g).join(' ' + g + ' '); });
+    s = s.replace(/(로|길)(\d+(?:-\d+)?)(?![\d가-힣])/g, '$1 $2')
+         .replace(/(동|가|리)(\d+(?:-\d+)?)(?![\d가-힣])/g, '$1 $2')
+         .replace(/(\d+(?:-\d+)?)(?=[가-힣])(?!(?:길|가|번길|동|층|호))/g, '$1 ');
+    return s.replace(/\s+/g, ' ').trim();
+  }
   function resolveAddress(q, deals, guList) {
+    q = normalizeAddress(q, guList);
     const raw = String(q || '').replace(/서울특별시|서울시|서울/g, ' ').replace(/[(),]/g, ' ').trim();
     const toks = raw.split(/\s+/).filter(Boolean);
     let gu = null;
@@ -104,6 +114,8 @@
     const tally = arr => { const m = new Map(); arr.forEach(d => m.set(key(d), (m.get(key(d)) || 0) + 1)); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
     const pick = (arr, how) => { const t = tally(arr); return t.length ? { key: t[0][0], how } : null; };
     const dongs = [...new Set(pool.map(d => d.dong))];
+    const byLen = dongs.slice().sort((a, b) => b.length - a.length);
+    for (let i = 0; i < toks.length; i++) { const dn = byLen.find(x => toks[i].startsWith(x) && toks[i].length > x.length && /^[가-힣]/.test(toks[i].slice(x.length))); if (dn) toks.splice(i, 1, dn, toks[i].slice(dn.length)); }
     for (let i = 0; i < toks.length; i++) {
       let t = toks[i];
       const alt = t.replace(/^(.+?)(\d+가)$/, (m, a, b) => a.endsWith('동') ? m : a + '동' + b);
@@ -160,6 +172,6 @@
     }
     return keys;
   }
-  const api = { compute, trimmean, haversine, resolveAddress, suggestArea, complexSurvey, complexKey };
+  const api = { compute, trimmean, haversine, normalizeAddress, resolveAddress, suggestArea, complexSurvey, complexKey };
   if (typeof module !== 'undefined') module.exports = api; else root.AylaCalc = api;
 })(this);

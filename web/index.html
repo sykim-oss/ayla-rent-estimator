@@ -6,15 +6,22 @@
 <meta name="robots" content="noindex, nofollow">
 <title>아일라 가능가 조회</title>
 <meta name="description" content="아일라 가능가 조회 (내부용)">
+<link rel="icon" href="img/favicon-64.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
-  :root { --ink:#1b1f24; --muted:#6a737d; --line:#e4e7eb; --bg:#f6f7f9; --card:#fff; --brand:#2f6f4f; --brand2:#e8f3ec; --warn:#b42318; --head:#16211b; }
+  :root { --ink:#1b1f24; --muted:#6a737d; --line:#ebe6e1; --bg:#faf8f6; --card:#fff; --brand:#c4663a; --brand2:#fbefe7; --teal:#04987f; --teal2:#e4f4f0; --warn:#b42318; --head:linear-gradient(100deg,#b8653f 0%,#6f7f5f 55%,#0c8f78 100%); }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", Arial, sans-serif; font-size: 14px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", Arial, sans-serif; font-size: 14px; }
   header { background: var(--head); color: #fff; padding: 14px 20px; position: sticky; top: 0; z-index: 5; }
   .hrow { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-  header h1 { font-size: 18px; margin: 0; white-space: nowrap; }
+  header h1 { font-size: 17px; margin: 0; white-space: nowrap; display: flex; align-items: center; gap: 10px; font-weight: 500; }
+  header h1 img { height: 26px; display: block; }
+  .empty img { display: block; margin: 0 auto 18px; max-width: 420px; width: 80%; opacity: .9; }
+  footer { max-width: 1180px; margin: 0 auto; padding: 10px 16px 40px; display: flex; justify-content: space-between; align-items: flex-end; color: var(--muted); font-size: 12px; }
+  footer img { height: 46px; opacity: .55; }
+  #report { display: none; }
   .pill { font-size: 12px; background: rgba(255,255,255,.12); padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
   .pill.mine { background: #f5c451; color: #3b2a00; }
   .search { display: flex; flex: 1 1 360px; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -30,6 +37,7 @@
   .card h2 { font-size: 15px; margin: 0 0 10px; }
   .hero { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   @media (max-width: 800px) { .hero { grid-template-columns: 1fr; } }
+  .stat:nth-child(2) { background: var(--teal2) !important; }
   .stat { background: var(--brand2); border-radius: 10px; padding: 12px 14px; }
   .stat .k { font-size: 12px; color: var(--muted); }
   .stat .v { font-size: 24px; font-weight: 700; margin-top: 2px; }
@@ -64,19 +72,48 @@
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
   .lead { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
   .tag { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: #eef0f2; color: #555; }
-  .tag.채택 { background: var(--brand2); color: var(--brand); } .tag.프리미엄 { background: #fdf0dc; color: #9a5b00; }
+  .tag.채택 { background: var(--teal2); color: var(--teal); } .tag.프리미엄 { background: #fdf0dc; color: #9a5b00; }
   tr.sum td { background: #f7f8fa; font-weight: 600; }
   .types input { width: 70px; padding: 4px 6px; border: 1px solid #d0d7de; border-radius: 6px; text-align: right; font-size: 13px; }
   .x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 15px; }
   svg text { font-family: inherit; }
   textarea { width: 100%; height: 90px; font-size: 12px; margin-top: 8px; }
-  @media print { header .search, header .btn, .actions, .chip:not(.on), .noprint, .x { display: none !important; } #map { height: 320px; } header { position: static; } body { background: #fff; } .card { break-inside: avoid; } .scroll { max-height: none; } }
+  /* 인쇄: 제안서 양식 (가로 A4) */
+  @page { size: A4 landscape; margin: 0; }
+  .sheet { width: 297mm; height: 209mm; padding: 13mm 17mm 12mm; position: relative; overflow: hidden; page-break-after: always; break-after: page; background: #fff; color: #222; font-size: 10.5pt; }
+  .sheet:last-child { page-break-after: auto; break-after: auto; }
+  .sheet .crumb { color: #c4663a; font-size: 8.5pt; } .sheet .pno { position: absolute; top: 13mm; right: 17mm; color: #888; font-size: 8.5pt; }
+  .sheet h3 { margin: 3mm 0 7mm; font-weight: 400; font-size: 19pt; line-height: 1.35; } .sheet h3 .k { color: #c4663a; display: block; }
+  .sheet table { font-size: 9pt; } .sheet th { background: none; border-bottom: 1px solid #c9a48f; color: #8a6a58; font-weight: 400; }
+  .sheet td { border-bottom: 1px solid #f0e6df; padding: 5px 6px; } .sheet tr.sum td { background: #f6f1ec; }
+  .sheet .rows { display: grid; grid-template-columns: 34mm 1fr; border-top: 1px solid #c9a48f; margin-top: 5mm; }
+  .sheet .rows div { padding: 2.6mm 0; border-bottom: 1px solid #f0e6df; } .sheet .rows .rk { color: #c4663a; }
+  .sheet .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin-top: 4mm; }
+  .sheet .opt { border-top: 2.2mm solid #c4663a; padding-top: 4mm; } .sheet .opt.t { border-color: #04987f; }
+  .sheet .opt .on { color: #c4663a; } .sheet .opt.t .on { color: #04987f; }
+  .sheet .opt .big { font-size: 26pt; margin: 4mm 0 2mm; } .sheet .opt .sub { color: #8a8a8a; border-bottom: 1px solid #f0e6df; padding-bottom: 3mm; }
+  .sheet .opt p { margin: 3mm 0 0; line-height: 1.6; }
+  .sheet .two { display: grid; grid-template-columns: 1.1fr 1fr; gap: 10mm; align-items: start; }
+  .sheet .foot { position: absolute; left: 17mm; right: 17mm; bottom: 9mm; display: flex; justify-content: space-between; align-items: flex-end; color: #999; font-size: 8pt; }
+  .sheet .foot img { height: 6mm; }
+  .cover { background: linear-gradient(125deg, #c97046 0%, #6f8463 50%, #03987f 100%); color: #fff; padding: 26mm 22mm; }
+  .cover .eyebrow { font-size: 10pt; opacity: .9; } .cover h2 { font-size: 30pt; font-weight: 400; line-height: 1.35; margin: 22mm 0 8mm; }
+  .cover .bar { width: 30mm; height: 1px; background: rgba(255,255,255,.8); margin-bottom: 6mm; } .cover .meta { font-size: 10.5pt; line-height: 1.9; opacity: .95; }
+  .cover .bottom { position: absolute; left: 22mm; right: 22mm; bottom: 18mm; display: flex; justify-content: space-between; align-items: flex-end; font-size: 10pt; }
+  .cover .bottom img { height: 11mm; display: block; margin-left: auto; margin-bottom: 3mm; }
+  .cover .chars { position: absolute; right: 22mm; bottom: 40mm; width: 120mm; filter: invert(1); opacity: .35; }
+  #rMap #map { height: 118mm !important; border-radius: 0; }
+  @media print {
+    body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body > *:not(#report) { display: none !important; }
+    #report { display: block; }
+  }
 </style>
 </head>
 <body>
 <header>
   <div class="hrow">
-    <h1>아일라 가능가 조회</h1>
+    <h1><img src="img/logo-white.png" alt="Ayla">가능가 조회</h1>
     <span class="pill" id="period">불러오는 중</span>
     <span class="pill mine" id="mine" hidden>내 설정 적용 중</span>
     <form class="search" id="form">
@@ -90,7 +127,7 @@
 </header>
 
 <main id="lookup">
-  <div id="empty" class="card empty">주소를 넣고 조회하세요. <button class="btn ghost" id="example" type="button">예시: 테라289</button></div>
+  <div id="empty" class="card empty"><img src="img/chars-row.png" alt="">주소를 넣고 조회하세요. <button class="btn ghost" id="example" type="button">예시: 테라289</button></div>
 
   <div id="result" hidden>
     <div class="card">
@@ -118,7 +155,7 @@
     <div class="card">
       <h2>위치와 비교 단지 <span class="note" id="mapNote"></span></h2>
       <div id="map"></div>
-      <div class="legend"><span><span class="dot" style="background:#d1242f"></span>대상</span><span><span class="dot" style="background:#2f6f4f"></span>채택</span><span><span class="dot" style="background:#d97706"></span>프리미엄 제외</span><span><span class="dot" style="background:#9aa0a6"></span>저가·소규모 제외</span><span>점선 원: 500m, 1km</span></div>
+      <div class="legend"><span><span class="dot" style="background:#d1242f"></span>대상</span><span><span class="dot" style="background:#04987f"></span>채택</span><span><span class="dot" style="background:#d97706"></span>프리미엄 제외</span><span><span class="dot" style="background:#9aa0a6"></span>저가·소규모 제외</span><span>점선 원: 500m, 1km</span></div>
     </div>
 
     <div class="card">
@@ -201,7 +238,9 @@
   </details>
 </main>
 
-<script src="calc.js?v=20261222b"></script>
+<footer id="foot"><span>(주)아일라애니웨어 · 실거래 기준 추정치예요. 실제 조건은 협의로 정해져요.</span><img src="img/chars-house.png" alt=""></footer>
+<div id="report"></div>
+<script src="calc.js?v=20261222c"></script>
 <script>
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 0) => (x == null || isNaN(x)) ? '-' : x.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -285,7 +324,9 @@ async function init() {
   $('example').addEventListener('click', example);
   $('dlSummary').addEventListener('click', dlSummary);
   $('dlDeals').addEventListener('click', dlDeals);
-  $('print').addEventListener('click', () => window.print());
+  $('print').addEventListener('click', printReport);
+  window.addEventListener('beforeprint', () => { if (LAST && !PRINTING) { buildReport(); mapToReport(true); } });
+  window.addEventListener('afterprint', () => { mapToReport(false); PRINTING = false; });
   $('share').addEventListener('click', () => { navigator.clipboard.writeText(location.href).then(() => { $('share').textContent = '복사됨'; setTimeout(() => $('share').textContent = '링크 복사', 1500); }); });
   $('openSettings').addEventListener('click', () => showSettings($('settings').hidden));
   $('closeSettings').addEventListener('click', () => showSettings(false));
@@ -411,26 +452,28 @@ function renderTypes(rs) {
 }
 function renderCharts(G) {
   const U = G.U, t = G.target;
-  const bars = [['개별 임대', t.solo, '#9aa0a6'], ['MG', G.sel.mg, '#7fa98f'], ['고정임차료', G.sel.fix, '#2f6f4f'], ['목표 달성 시', t.owner / U, '#1f4d36']];
+  const bars = [['개별 임대', t.solo, '#b9b4ae'], ['MG', G.sel.mg, '#7cc4b5'], ['고정임차료', G.sel.fix, '#c4663a'], ['목표 달성 시', t.owner / U, '#04987f']];
   const W = 420, H = 210, max = Math.max(...bars.map(b => b[1])) * 1.15 || 1, bw = 62, gap = (W - bars.length * bw) / (bars.length + 1);
-  $('bars').innerHTML = `<svg viewBox="0 0 ${W} ${H + 30}" width="100%" role="img" aria-label="세대당 월 수취 비교">` + bars.map((b, i) => {
+  LAST.barsSvg = `<svg viewBox="0 0 ${W} ${H + 30}" width="100%" role="img" aria-label="세대당 월 수취 비교">` + bars.map((b, i) => {
     const h = b[1] / max * H, x = gap + i * (bw + gap), y = H - h;
     return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="${b[2]}"/><text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="13" font-weight="700">${fmt(b[1])}</text><text x="${x + bw / 2}" y="${H + 18}" text-anchor="middle" font-size="12" fill="#555">${b[0]}</text>`; }).join('') + `<line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="#ccc"/></svg>`;
+  $('bars').innerHTML = LAST.barsSvg;
   $('barsNote').textContent = `개별 임대 = 시장 환산월세 × (1-공실 ${Math.round(A.vacancy * 100)}%). 목표 = 판매가 MG +${Math.round((A.targetMarkup ?? 0.3) * 100)}%일 때 MG + 초과분 ${Math.round(A.rs * 100)}%`;
   const pts = G.achieve, LW = 420, LH = 200, P = 34, ys = pts.flatMap(a => [a.owner, a.fixed]), ymax = Math.max(...ys) * 1.1, ymin = Math.min(...ys) * 0.85;
   const X = i => P + i * (LW - P - 34) / (pts.length - 1), Y = v => 10 + (ymax - v) / (ymax - ymin) * (LH - 20);
   const path = f => pts.map((a, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(a[f]).toFixed(1)).join(' ');
-  $('lines').innerHTML = `<svg viewBox="0 0 ${LW} ${LH + 28}" width="100%" role="img" aria-label="달성률별 건물주 월 수취">` +
-    `<path d="${path('fixed')}" stroke="#2f6f4f" stroke-width="2" stroke-dasharray="6 5" fill="none"/><path d="${path('owner')}" stroke="#d97706" stroke-width="2.5" fill="none"/>` +
-    pts.map((a, i) => `<circle cx="${X(i)}" cy="${Y(a.owner)}" r="3.5" fill="#d97706"/><text x="${X(i)}" y="${LH + 18}" text-anchor="middle" font-size="11" fill="#555">${Math.round(a.p * 100)}%</text>` +
+  LAST.linesSvg = `<svg viewBox="0 0 ${LW} ${LH + 28}" width="100%" role="img" aria-label="달성률별 건물주 월 수취">` +
+    `<path d="${path('fixed')}" stroke="#c4663a" stroke-width="2" stroke-dasharray="6 5" fill="none"/><path d="${path('owner')}" stroke="#04987f" stroke-width="2.5" fill="none"/>` +
+    pts.map((a, i) => `<circle cx="${X(i)}" cy="${Y(a.owner)}" r="3.5" fill="#04987f"/><text x="${X(i)}" y="${LH + 18}" text-anchor="middle" font-size="11" fill="#555">${Math.round(a.p * 100)}%</text>` +
       (i % 2 === 0 || i === pts.length - 1 ? `<text x="${X(i)}" y="${Y(a.owner) - 8}" text-anchor="middle" font-size="11">${fmt(a.owner)}</text>` : '')).join('') +
-    `<text x="${LW - 34}" y="${Y(pts[0].fixed) - 6}" text-anchor="end" font-size="11" fill="#2f6f4f">고정 ${fmt(pts[0].fixed)}</text><line x1="${P}" y1="${LH}" x2="${LW - 34}" y2="${LH}" stroke="#ccc"/></svg>`;
+    `<text x="${LW - 34}" y="${Y(pts[0].fixed) - 6}" text-anchor="end" font-size="11" fill="#c4663a">고정 ${fmt(pts[0].fixed)}</text><line x1="${P}" y1="${LH}" x2="${LW - 34}" y2="${LH}" stroke="#ccc"/></svg>`;
+  $('lines').innerHTML = LAST.linesSvg;
   const cr = t.cross;
-  $('linesNote').textContent = `주황 = MG + 초과분 ${Math.round(A.rs * 100)}%, 점선 = 고정임차료. 100% = 월 매출 ${fmt(t.rev)}만원` +
+  $('linesNote').textContent = `초록 = MG + 초과분 ${Math.round(A.rs * 100)}%, 점선 = 고정임차료. 100% = 월 매출 ${fmt(t.rev)}만원` +
     (cr != null && cr > 0 ? `. 달성률 ${Math.round(cr * 100)}% 넘으면 MG 구조가 건물주에게 유리` : '');
 }
 // 지도: OpenStreetMap, 좌표는 Nominatim으로 그때그때 찾고 이 브라우저에 저장 (1초에 1건)
-const GEO_KEY = 'ayla-geo-v2', COLORS = { '채택': '#2f6f4f', '프리미엄': '#d97706', '저가': '#9aa0a6', '소규모': '#c4c8cc' };
+const GEO_KEY = 'ayla-geo-v2', COLORS = { '채택': '#04987f', '프리미엄': '#d97706', '저가': '#9aa0a6', '소규모': '#c4c8cc' };
 let GEO = {}, MAP = null, MLAYER = null, GEOQ = [], GEOBUSY = false, RUNID = 0, TARGET = null, TFAIL = false, TAPPROX = false;
 try { GEO = JSON.parse(localStorage.getItem(GEO_KEY)) || {}; } catch (e) { GEO = {}; }
 function geocode(key, q, gu, cb) {
@@ -461,7 +504,7 @@ function distText(c) { const g = geoOf(c); return TARGET && g ? fmt(AylaCalc.hav
 function placeMap(r) {
   if (!window.L) { $('mapNote').textContent = '지도를 불러오지 못했어요'; return; }
   if (!MAP) { MAP = L.map('map', { scrollWheelZoom: false }); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(MAP); MLAYER = L.layerGroup().addTo(MAP); MAP.setView([37.5665, 126.978], 12); }
-  const id = ++RUNID, list = r.survey.list.slice(0, 40), q = $('q').value.trim(), [gu] = RES.key.split(' ');
+  const id = ++RUNID, list = r.survey.list.slice(0, 40), q = AylaCalc.normalizeAddress($('q').value.trim(), GU), [gu] = RES.key.split(' ');
   GEOQ = []; TARGET = null; TFAIL = false; TAPPROX = false;
   const draw = () => {
     if (id !== RUNID) return;
@@ -486,6 +529,68 @@ function placeMap(r) {
     list.forEach(c => geocode(c.key, `서울특별시 ${c.gu} ${c.road || c.dong + ' ' + c.name}`, c.gu, () => draw()));
   });
   draw(); setTimeout(() => MAP.invalidateSize(), 50);
+}
+// 인쇄용 보고서 (기존 운영제안서 양식)
+let PRINTING = false, MAPHOME = null;
+function mapToReport(on) {
+  const m = $('map'), slot = $('rMap'); if (!m || !MAP) return;
+  if (on && slot) { if (!MAPHOME) MAPHOME = m.parentNode; slot.appendChild(m); }
+  else if (!on && MAPHOME && m.parentNode !== MAPHOME) { MAPHOME.insertBefore(m, MAPHOME.querySelector('.legend')); }
+  MAP.invalidateSize(); const pts = []; MLAYER.eachLayer(l => l.getLatLng && pts.push(l.getLatLng())); if (pts.length) MAP.fitBounds(L.latLngBounds(pts).pad(0.12), { maxZoom: 16 });
+}
+function printReport() {
+  if (!LAST) return; PRINTING = true; buildReport(); mapToReport(true);
+  setTimeout(() => { window.print(); }, 1500);
+}
+function buildReport() {
+  if (!LAST) return;
+  if ($('map') && $('report').contains($('map'))) mapToReport(false);
+  const { r, G, guName, dongName } = LAST, s = G.sel, t = G.target, sv = LAST.survey || r.survey, now = new Date();
+  const title = $('q').value.trim(), ym = `${now.getFullYear()}. ${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const typeTxt = TYPES.map(x => `${fmt(Math.round(x.m2 / A.pyeong * 10) / 10, 1).replace(/\.0$/, '')}평 ${x.units}세대`).join(', ');
+  const area = AREA.map(a => a.split(' ')[1] || a).join('·');
+  let pno = 1; const sheet = (crumb, k, h, body) => `<section class="sheet"><div class="crumb">${crumb}</div><div class="pno">${++pno}</div><h3><span class="k">${k}</span>${h}</h3>${body}<div class="foot"><span>실거래 기준 추정치이며, 실제 조건은 협의로 정해져요.</span><img src="img/logo-orange.png" alt=""></div></section>`;
+  const prem = s.market ? s.fix / s.market - 1 : 0, mgp = s.market ? s.mg / s.market - 1 : 0;
+  const cover = `<section class="sheet cover"><div class="eyebrow">Co-Living Operations Review</div><h2>${esc(title)}<br>공유주거 아일라 가능가 검토</h2><div class="bar"></div>
+    <div class="meta">${esc(guName)} ${esc(dongName)} · 총 ${fmt(G.U)}세대<br>${esc(typeTxt)}</div><img class="chars" src="img/chars-row.png" alt="">
+    <div class="bottom"><span>${ym}</span><span><img src="img/logo-white.png" alt="Ayla">(주)아일라애니웨어</span></div></section>`;
+  const p1 = sheet('01 — 가능가 요약', '가능가 요약:', `${fmt(G.U)}세대 일괄 운영, 고정임차료 / MG + 매출 배분 2개 구조`,
+    `<div class="opts"><div class="opt"><div class="on">구조 1 — 고정임차료</div><div class="big">월 ${fmt(s.fixMonth)}만원</div><div class="sub">세대당 약 ${fmt(s.fix)}만원 (고정)</div>
+      <p>연 ${fmt(s.fixYearEok, 1)}억원, 시장 환산월세 대비 ${pct(prem)}<br>가동률과 관계없이 매월 같은 금액</p></div>
+    <div class="opt t"><div class="on">구조 2 — MG + 초과매출 배분</div><div class="big">월 ${fmt(s.mgMonth)}만원</div><div class="sub">세대당 약 ${fmt(s.mg)}만원 (최소보장)</div>
+      <p>MG를 넘는 매출의 ${Math.round(A.rs * 100)}%를 건물주에게 추가 배분<br>목표 달성 시 월 ${fmt(t.owner)}만원 (세대당 약 ${fmt(t.owner / G.U)}만원)</p></div></div>
+    <div class="rows"><div class="rk">비교 지역</div><div>${esc(guName)} ${esc(area)} 오피스텔 월세·전세 실거래 ${r.sel.n}건 (${esc(META.period || '')})</div>
+      <div class="rk">시장 시세</div><div>평당 환산월세 ${fmt(r.sel.base, 1)}만원, 세대당 시장 환산월세 약 ${fmt(s.market)}만원</div>
+      <div class="rk">세대 구성</div><div>${esc(typeTxt)}, 총 ${fmt(G.U)}세대</div>
+      <div class="rk">개별 임대 대비</div><div>개별 임대 예상 세대당 ${fmt(t.solo)}만원 (공실 ${Math.round(A.vacancy * 100)}% 반영) 대비 고정 ${pct(s.fix / t.solo - 1)}, MG ${pct(s.mg / t.solo - 1)}</div></div>`);
+  const p2 = sheet('02 — 대상 위치', '대상 위치:', `${esc(title)}, 비교 단지 ${sv.list.length}곳`,
+    `<div id="rMap"></div><div class="legend" style="margin-top:3mm"><span><span class="dot" style="background:#d1242f"></span>대상</span><span><span class="dot" style="background:#04987f"></span>채택</span><span><span class="dot" style="background:#d97706"></span>프리미엄 제외</span><span><span class="dot" style="background:#9aa0a6"></span>저가·거래 적음 제외</span><span>점선 원: 500m, 1km</span></div>`);
+  const rowsC = sv.list.slice(0, 13).map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.road)} (${esc(c.dong)})</td><td>${c.n}건</td><td>${fmt(c.m2, 1)}㎡</td><td>${fmt(c.conv)}만원</td><td>${fmt(c.nocPy, 1)}만원</td><td>${distText(c)}</td><td>${CLS[c.cls]}</td></tr>`).join('');
+  const sumRow = (k, g, note) => `<tr class="${k === '채택' ? 'sum' : ''}"><td>${k} ${g.count}개 단지</td><td>${note}</td><td>${g.n}건</td><td></td><td></td><td>${g.count ? fmt(g.nocPy, 1) + '만원' : '-'}</td><td></td><td></td></tr>`;
+  const p3 = sheet('03 — 인근 시세 조사', '인근 시세 조사:', `${esc(area)} 오피스텔 월세 전용평당 ${fmt(sv.adopted.nocPy, 1)}만 (채택 ${sv.adopted.count}개 단지)`,
+    `<table><thead><tr><th>단지</th><th>위치 (도로명)</th><th>실거래</th><th>평균 전용면적</th><th>평균 환산월세</th><th>전용평당 환산월세</th><th>거리</th><th>구분</th></tr></thead><tbody>${rowsC}
+     ${sumRow('채택', sv.adopted, `평당 ${fmt(sv.adopted.lo, 1)}~${fmt(sv.adopted.hi, 1)}만원 구간`)}${sumRow('제외 (프리미엄)', sv.premium, `중위 +${Math.round(sv.band * 100)}% 초과`)}${sumRow('제외 (저가·거래 적음)', sv.low, `중위 -${Math.round(sv.band * 100)}% 미만 또는 ${sv.minDeals}건 미만`)}</tbody></table>
+     <div class="rows" style="margin-top:3mm"><div class="rk">집계 기준</div><div>${esc(META.period || '')} 신고분, ${esc(area)}, 환산월세는 보증금 연 ${fmt(A.conversionRate * 100, 1)}% 월할 가산</div></div>`);
+  const rowsT = TYPES.map((x, i) => { const c = LAST.rs[i].sel; return `<tr><td>${typeName(i)} (${fmt(LAST.rs[i].unitPy, 1).replace(/\.0$/, '')}평)</td><td>${fmt(x.m2, 1)}㎡</td><td>${x.units}세대</td><td>${fmt(c.market)}만원</td><td>${fmt(c.fix)}만원</td><td>${fmt(c.mg)}만원</td></tr>`; }).join('');
+  const p4 = sheet('04 — 타입별 가능가', '타입별 가능가:', `세대당 고정 ${fmt(s.fix)}만, MG ${fmt(s.mg)}만 (개별 임대 ${fmt(t.solo)}만 대비 ${pct(s.fix / t.solo - 1)})`,
+    `<div class="two"><div><table><thead><tr><th>타입</th><th>전용면적</th><th>세대</th><th>시장 환산월세</th><th>고정임차료</th><th>MG</th></tr></thead><tbody>${rowsT}
+      <tr class="sum"><td>합계·평균</td><td></td><td>${fmt(G.U)}세대</td><td>${fmt(s.market)}만원</td><td>${fmt(s.fix)}만원</td><td>${fmt(s.mg)}만원</td></tr></tbody></table>
+      <div class="rows"><div class="rk">월 합계</div><div>고정 ${fmt(s.fixMonth)}만원, MG ${fmt(s.mgMonth)}만원</div><div class="rk">연 합계</div><div>고정 ${fmt(s.fixYearEok, 1)}억원, MG ${fmt(s.mgMonth * 12 / 10000, 1)}억원</div></div></div>
+      <div><div class="crumb" style="margin-bottom:2mm">세대당 건물주 월 수취 (만원)</div>${LAST.barsSvg || ''}</div></div>`);
+  const cr = t.cross, crTxt = cr != null && cr > 0 ? `달성률 약 ${Math.round(cr * 100)}% 미만은 고정, 이상은 MG 구조가 건물주에게 유리` : '달성률별 건물주 수취';
+  const rowsA = G.achieve.map(a => `<tr><td>${Math.round(a.p * 100)}%</td><td>${fmt(a.rev / G.U / (1 - A.vacancy))}만원</td><td>${fmt(a.owner)}만원</td><td>${fmt(a.fixed)}만원</td></tr>`).join('');
+  const p5 = sheet('05 — 달성률 시나리오', '달성률 시나리오:', crTxt,
+    `<div class="two"><div>${LAST.linesSvg || ''}<p class="note">목표 = 판매가 MG +${Math.round((A.targetMarkup ?? 0.3) * 100)}%, 공실 ${Math.round(A.vacancy * 100)}% 반영. 100% = 월 매출 ${fmt(t.rev)}만원</p></div>
+      <table><thead><tr><th>달성률</th><th>세대당 월 판매가</th><th>건물주 (MG+배분)</th><th>건물주 (고정)</th></tr></thead><tbody>${rowsA}</tbody></table></div>`);
+  const p6 = sheet('06 — 산정 기준', '산정 기준:', '국토교통부 실거래가 기반, 비교 단지 평균에 코리빙 프리미엄 반영',
+    `<div class="two"><div class="rows" style="margin-top:0"><div class="rk">환산월세</div><div>월세 + 보증금 × 연 ${fmt(A.conversionRate * 100, 1)}% ÷ 12</div>
+      <div class="rk">평당 환산월세</div><div>환산월세 ÷ 전용평 (전용㎡ ÷ ${A.pyeong})</div>
+      <div class="rk">결과 기준</div><div>${BASIS_NAME[LAST.inp.basis] || '전체 평균'} (평당 ${fmt(r.sel.base, 1)}만원, ${r.sel.n}건)</div>
+      <div class="rk">프리미엄</div><div>고정 ${pct(r.sel.fixP)}, MG ${pct(r.sel.mgP)} (시장 환산월세 대비)</div>
+      <div class="rk">보정</div><div>지역 ×${fmt(LAST.inp.regionWeight, 2)}, 입지 ×${fmt(LAST.inp.siteAdj, 2)}</div>
+      <div class="rk">단지 채택</div><div>거래 ${sv.minDeals}건 이상, 단지 평당가 중위 ±${Math.round(sv.band * 100)}%</div></div>
+      <div style="text-align:center"><img src="img/chars-house.png" alt="" style="width:62mm;opacity:.85"></div></div>`);
+  $('report').innerHTML = cover + p1 + p2 + p3 + p4 + p5 + p6;
 }
 function csvCell(v) { const s = String(v ?? ''); return /^[=+\-@]/.test(s) && isNaN(Number(s)) ? "'" + s : /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 function download(name, rows) {

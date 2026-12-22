@@ -22,4 +22,11 @@ const areaKeys = suggestArea(res.key, data.deals, 15, d => d.kind === '오피스
 const r2 = compute(data.deals, Object.assign({}, inp, { areaKeys }), A);
 const ok2 = res.key === '성동구 성수동2가' && Math.abs(r2.all.fix - 117.0909) < 0.01 && r2.all.n === 19; bad += !ok2;
 console.log('주소 흐름', res, areaKeys, r2.all.n, r2.all.fix.toFixed(2), ok2 ? 'OK' : 'FAIL');
+// 띄어쓰기 없는 주소
+const { normalizeAddress } = require('../web/calc.js');
+for (const [q, want] of [['봉은사로314', '봉은사로 314'], ['성동구성수동2가아차산로5길26', '성동구 성수동2가아차산로5길 26'], ['하왕십리동946-16', '하왕십리동 946-16']]) {
+  const got = normalizeAddress(q, GU), ok = got === want; bad += !ok; console.log('주소 정리', q, '->', got, ok ? 'OK' : 'FAIL');
+}
+const r3 = resolveAddress('성동구성수동2가아차산로5길26', data.deals, GU); bad += !(r3 && r3.key === '성동구 성수동2가'); console.log('붙여 쓴 주소', r3);
+const r4 = resolveAddress('봉은사로314', data.deals, GU); bad += !(r4 && r4.key.startsWith('강남구')); console.log('봉은사로314', r4);
 process.exit(bad ? 1 : 0);
