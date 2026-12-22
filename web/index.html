@@ -208,7 +208,7 @@
       <h2>세대 구성과 타입별 가능가</h2>
       <table class="types"><thead><tr><th>타입</th><th>전용㎡</th><th>평</th><th>세대</th><th>시장 환산월세</th><th>고정임차료</th><th>MG</th><th>고정 월 합계</th><th>MG 월 합계</th><th></th></tr></thead><tbody id="types"></tbody></table>
       <div style="margin-top:8px" class="noprint"><button class="btn ghost" id="addType" type="button">+ 타입 추가</button></div>
-      <p class="note">실당 월 금액 (만원). 타입마다 면적대 거래를 따로 봐요.</p>
+      <p class="note">실당 월, 만원</p>
     </div>
 
     <div class="grid2">
@@ -246,7 +246,7 @@
 
 <main id="settings" hidden>
   <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-    <div><h2 style="margin:0">설정</h2><div class="note" style="margin-top:4px">이 브라우저에만 저장돼요. 노란 칸은 기본값과 다른 값이에요.</div></div>
+    <div><h2 style="margin:0">설정</h2><div class="note" style="margin-top:4px">이 브라우저에 저장 · 노란 칸 = 기본값과 다름</div></div>
     <div class="actions">
       <button class="btn ghost" id="resetSettings" type="button">기본값으로</button>
       <button class="btn ghost" id="exportSettings" type="button">설정 내보내기</button>
@@ -265,19 +265,19 @@
   </div>
   <div class="card">
     <h2>동 가중치</h2>
-    <div class="note" style="margin:-4px 0 10px">시장 환산월세에 곱해요. 기본값은 직장·대학·대형병원·외국인 수요 기준 대략값, 목록에 없는 동은 1.00</div>
+    <div class="note" style="margin:-4px 0 10px">시장가에 곱함 · 목록에 없는 동 1.00</div>
     <div class="form regions" id="fRegion"></div>
     <div class="adddong"><input id="newDong" list="dongList" placeholder="동 추가 (예: 성동구 성수동1가)"><input id="newDongW" type="number" step="0.01" placeholder="1.05"><button class="btn ghost" id="addDong" type="button">추가</button><datalist id="dongList"></datalist></div>
   </div>
   <details class="card noprint">
     <summary>실거래 CSV 붙여넣기</summary>
-    <div class="note">국토부 실거래가 공개시스템 전월세 CSV를 붙여넣으면 그 데이터로 계산해요 (새로 고치면 원래 데이터로 돌아가요).</div>
+    <div class="note">국토부 전월세 CSV · 새로 고치면 원래 데이터</div>
     <textarea id="csv"></textarea>
     <button class="btn ghost" id="loadCsv" type="button">이 데이터로 계산</button>
   </details>
 </main>
 
-<footer id="foot"><span>(주)아일라애니웨어 · 실거래 기준 추정치예요. 실제 조건은 협의로 정해져요.</span><img src="img/chars-house.png" alt=""></footer>
+<footer id="foot"><span>(주)아일라애니웨어 · 실거래 기준 추정치</span><img src="img/chars-house.png" alt=""></footer>
 <div id="report"></div>
 <script src="calc.js?v=20261222d"></script>
 <script>
@@ -360,7 +360,7 @@ async function init() {
   DEALS = data.deals; META = data; GU = [...new Set(DEALS.map(d => d.gu))].sort();
   DONGS = [...new Set(DEALS.map(d => d.gu + ' ' + d.dong))].sort();
   $('addDong').addEventListener('click', () => { const k = $('newDong').value.trim(), w = parseFloat($('newDongW').value);
-    if (!DONGS.includes(k) || !(w > 0)) { alert('목록에 있는 동 이름과 가중치를 넣어 주세요. 예: 성동구 성수동1가, 1.10'); return; }
+    if (!DONGS.includes(k) || !(w > 0)) { alert('동 이름과 가중치 확인 (예: 성동구 성수동1가, 1.10)'); return; }
     const s = loadSaved(); s.dong = s.dong || {}; if (w === ((BASE.dongWeights || {})[k] ?? 1)) delete s.dong[k]; else s.dong[k] = w;
     localStorage.setItem(KEY, JSON.stringify(s)); $('newDong').value = ''; $('newDongW').value = ''; applySaved(); renderSettings(); });
   applySaved();
@@ -384,8 +384,8 @@ async function init() {
   $('resetSettings').addEventListener('click', () => { if (confirm('설정을 모두 기본값으로 되돌릴까요?')) { localStorage.removeItem(KEY); applySaved(); renderSettings(); } });
   $('exportSettings').addEventListener('click', () => { const b = new Blob([JSON.stringify(loadSaved(), null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '아일라제안가_설정.json'; document.body.appendChild(a); a.click(); a.remove(); });
   $('importSettings').addEventListener('click', () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-    i.onchange = () => i.files[0] && i.files[0].text().then(t => { try { const s = JSON.parse(t); if (typeof s !== 'object' || !s) throw 0; localStorage.setItem(KEY, JSON.stringify({ query: s.query || {}, assume: s.assume || {}, dong: s.dong || {} })); applySaved(); renderSettings(); } catch (e) { alert('설정 파일을 읽지 못했어요.'); } }); i.click(); });
-  $('loadCsv').addEventListener('click', () => { const rows = parseCsv($('csv').value); if (rows.length) { DEALS = rows; META = { source: '붙여넣은 CSV' }; $('period').textContent = '붙여넣은 CSV ' + rows.length + '건'; showSettings(false); if ($('q').value.trim()) search(); } else alert('읽을 수 있는 행이 없어요. 열 이름을 확인해 주세요.'); });
+    i.onchange = () => i.files[0] && i.files[0].text().then(t => { try { const s = JSON.parse(t); if (typeof s !== 'object' || !s) throw 0; localStorage.setItem(KEY, JSON.stringify({ query: s.query || {}, assume: s.assume || {}, dong: s.dong || {} })); applySaved(); renderSettings(); } catch (e) { alert('설정 파일을 읽지 못함'); } }); i.click(); });
+  $('loadCsv').addEventListener('click', () => { const rows = parseCsv($('csv').value); if (rows.length) { DEALS = rows; META = { source: '붙여넣은 CSV' }; $('period').textContent = '붙여넣은 CSV ' + rows.length + '건'; showSettings(false); if ($('q').value.trim()) search(); } else alert('읽을 수 있는 행 없음 · 열 이름 확인'); });
   const p = new URLSearchParams(location.search);
   if (p.get('q')) {
     ['q', 'm2', 'units'].forEach(k => { if (p.get(k)) $(k).value = p.get(k); });
@@ -413,7 +413,7 @@ function search(keepArea) {
   RES = AylaCalc.resolveAddress(q, DEALS, GU);
   if (!RES) {
     $('empty').hidden = true; $('result').hidden = true; $('notFound').hidden = false;
-    $('notFound').innerHTML = '“' + esc(q) + '”을(를) 찾지 못했어요. 동 이름이나 도로명으로 다시 넣어 보세요. <button class="btn ghost" id="example2" type="button">처음 화면 안내 보기</button>';
+    $('notFound').innerHTML = '“' + esc(q) + '” 결과 없음 · 동 이름이나 도로명으로 검색 <button class="btn ghost" id="example2" type="button">안내 보기</button>';
     $('example2').onclick = goHome; return;
   }
   if (keepArea !== true || !AREA.length) AREA = AylaCalc.suggestArea(RES.key, DEALS, Q.minN || 15, kindOk);
@@ -469,7 +469,7 @@ function run() {
   $('hMkt').textContent = fmt(s.market) + '만원';
   $('hMktS').textContent = `${r.sel.n}건 · 평당 ${fmt(r.sel.base, 1)}만원`;
   chips(guName);
-  $('warn').textContent = r.sel.n === 0 ? '조건에 맞는 거래가 없어요. 비교 동을 더해 보세요.' : (r.lowSample && inp.basis === '면적대') ? `면적대 거래가 ${r.band.n}건뿐이에요.` : '';
+  $('warn').textContent = r.sel.n === 0 ? '거래 없음 · 비교 동 추가' : (r.lowSample && inp.basis === '면적대') ? `면적대 거래 ${r.band.n}건뿐` : '';
   renderSurvey(r); renderTypes(rs); renderCharts(G);
   $('basisTitle').textContent = multi ? `계산 근거 (${typeName(0)}타입)` : '계산 근거';
   const L = [['표본 수 (건)', 'n', 0], ['평균 NOC (만원/평)', 'mean', 1], ['중위 NOC (만원/평)', 'median', 1], ['기준 NOC (만원/평)', 'base', 1],
@@ -478,7 +478,7 @@ function run() {
   LAST.L = L;
   $('out').innerHTML = L.map(([k, f, d, key]) => `<tr class="${key ? 'key' : ''}"><td>${k}</td><td>${fmt(r.band[f], d)}</td><td>${fmt(r.all[f], d)}</td><td>${fmt(r.cx[f], d)}</td></tr>`).join('') +
     `<tr><td>프리미엄 (고정 / MG)</td><td>${pct(r.band.fixP)} / ${pct(r.band.mgP)}</td><td>${pct(r.all.fixP)} / ${pct(r.all.mgP)}</td><td>${pct(r.cx.fixP)} / ${pct(r.cx.mgP)}</td></tr>`;
-  $('vsBand').textContent = r.band.market ? `전체 평균 가능가 = 면적대 시세 대비 고정 ${pct(r.vsBand.fix)}, MG ${pct(r.vsBand.mg)}` : '';
+  $('vsBand').textContent = r.band.market ? `면적대 시세 대비 고정 ${pct(r.vsBand.fix)}, MG ${pct(r.vsBand.mg)}` : '';
   $('sensHead').innerHTML = '<tr><th>가산율</th>' + G.sens.map(x => `<th>${pct(x.x)}</th>`).join('') + '</tr>';
   const S = [['판매가 (실당)', 'price', 1], ['아일라 월 매출', 'rev', 0], ['건물주 수입 (MG+RS)', 'landlord', 0], ['아일라 GP (MG+RS)', 'gpMgRs', 0], ['아일라 GP (고정임차료)', 'gpFixed', 0]];
   LAST.S = S;
@@ -497,12 +497,12 @@ function renderSurvey(r) {
   const sv = r.survey; LAST.survey = sv;
   $('surveyLead').textContent = sv.adopted.count
     ? `${sv.adopted.count}개 단지 ${sv.adopted.n}건 채택, 평당 환산월세 ${fmt(sv.adopted.nocPy, 1)}만원 (${fmt(sv.adopted.lo, 1)}~${fmt(sv.adopted.hi, 1)}만원)`
-    : '채택할 단지가 없어요. 비교 동을 넓히거나 설정에서 단지 최소 거래 수를 낮춰 보세요.';
+    : '채택 단지 없음 · 비교 동 추가 또는 최소 거래 수 낮추기';
   $('survey').innerHTML = sv.list.map(c => `<tr data-key="${esc(c.key)}"><td>${esc(c.name)}</td><td>${esc(c.road)} (${esc(c.dong)})</td><td>${c.n}건</td><td>${fmt(c.m2, 1)}㎡</td><td>${fmt(c.conv)}만원</td><td>${fmt(c.nocPy, 1)}만원</td><td class="dist">${distText(c)}</td><td><span class="tag ${c.cls}">${CLS[c.cls]}</span></td></tr>`).join('');
   const row = (k, g) => `<tr><td>${k}</td><td>${g.count}개 단지</td><td>${g.n}건</td><td>평당 ${g.count ? fmt(g.nocPy, 1) + '만원' : '-'}</td></tr>`;
   $('surveySum').innerHTML = `<tr class="sum"><td>채택</td><td>${sv.adopted.count}개 단지</td><td>${sv.adopted.n}건</td><td>평당 ${fmt(sv.adopted.nocPy, 1)}만원</td></tr>` +
     row('제외 (프리미엄)', sv.premium) + (sv.lowOnly ? row('제외 (저가)', sv.lowOnly) + row('제외 (거래 적음)', sv.small) : row('제외 (저가·거래 적음)', sv.low));
-  $('surveyNote').textContent = `중위 ${fmt(sv.median, 1)}만원 ±${Math.round(sv.band * 100)}% 안, 거래 ${sv.minDeals}건 이상 단지를 채택. 환산월세 = 월세 + 보증금 ${fmt(A.conversionRate * 100, 1)}%/12`;
+  $('surveyNote').textContent = `채택: 중위 ${fmt(sv.median, 1)}만원 ±${Math.round(sv.band * 100)}%, 거래 ${sv.minDeals}건 이상 · 환산월세 = 월세 + 보증금 × ${fmt(A.conversionRate * 100, 1)}% ÷ 12`;
 }
 function renderTypes(rs) {
   const tot = { u: 0, f: 0, m: 0 };
@@ -520,7 +520,7 @@ function renderCharts(G) {
     const h = b[1] / max * H, x = gap + i * (bw + gap), y = H - h;
     return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="${b[2]}"/><text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="13" font-weight="700">${fmt(b[1])}</text><text x="${x + bw / 2}" y="${H + 18}" text-anchor="middle" font-size="12" fill="#555">${b[0]}</text>`; }).join('') + `<line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="#ccc"/></svg>`;
   $('bars').innerHTML = LAST.barsSvg;
-  $('barsNote').textContent = `개별 임대 = 시장 환산월세 × (1-공실 ${Math.round(A.vacancy * 100)}%). 목표 = 판매가 MG +${Math.round((A.targetMarkup ?? 0.3) * 100)}%일 때 MG + 초과분 ${Math.round(A.rs * 100)}%`;
+  $('barsNote').textContent = `개별 임대 = 시장가 × (1-공실 ${Math.round(A.vacancy * 100)}%) · 목표 = MG +${Math.round((A.targetMarkup ?? 0.3) * 100)}%, 초과분 ${Math.round(A.rs * 100)}%`;
   const pts = G.achieve, LW = 420, LH = 200, P = 34, ys = pts.flatMap(a => [a.owner, a.fixed]), ymax = Math.max(...ys) * 1.1, ymin = Math.min(...ys) * 0.85;
   const X = i => P + i * (LW - P - 34) / (pts.length - 1), Y = v => 10 + (ymax - v) / (ymax - ymin) * (LH - 20);
   const path = f => pts.map((a, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(a[f]).toFixed(1)).join(' ');
@@ -531,8 +531,8 @@ function renderCharts(G) {
     `<text x="${LW - 34}" y="${Y(pts[0].fixed) - 6}" text-anchor="end" font-size="11" fill="#c4663a">고정 ${fmt(pts[0].fixed)}</text><line x1="${P}" y1="${LH}" x2="${LW - 34}" y2="${LH}" stroke="#ccc"/></svg>`;
   $('lines').innerHTML = LAST.linesSvg;
   const cr = t.cross;
-  $('linesNote').textContent = `초록 = MG + 초과분 ${Math.round(A.rs * 100)}%, 점선 = 고정임차료. 100% = 월 매출 ${fmt(t.rev)}만원` +
-    (cr != null && cr > 0 ? `. 달성률 ${Math.round(cr * 100)}% 넘으면 MG 구조가 건물주에게 유리` : '');
+  $('linesNote').textContent = `초록 = MG + 초과분 ${Math.round(A.rs * 100)}% · 점선 = 고정 · 100% = 월 매출 ${fmt(t.rev)}만원` +
+    (cr != null && cr > 0 ? ` · ${Math.round(cr * 100)}% 넘으면 MG 유리` : '');
 }
 // 지도: OpenStreetMap, 좌표는 Nominatim으로 그때그때 찾고 이 브라우저에 저장 (1초에 1건)
 const GEO_KEY = 'ayla-geo-v2', COLORS = { '채택': '#04987f', '프리미엄': '#d97706', '저가': '#9aa0a6', '소규모': '#c4c8cc' };
@@ -565,7 +565,7 @@ function findOutliers(list) {
 const geoOf = c => OUTLIER.has(c.key) ? null : GEO[c.key];
 function distText(c) { const g = geoOf(c); return TARGET && g ? fmt(AylaCalc.haversine({ lat: TARGET[0], lng: TARGET[1] }, { lat: g[0], lng: g[1] })) + 'm' : ''; }
 function placeMap(r) {
-  if (!window.L) { $('mapNote').textContent = '지도를 불러오지 못했어요'; return; }
+  if (!window.L) { $('mapNote').textContent = '지도 불러오기 실패'; return; }
   if (!MAP) { MAP = L.map('map', { scrollWheelZoom: false }); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(MAP); MLAYER = L.layerGroup().addTo(MAP); MAP.setView([37.5665, 126.978], 12); }
   const id = ++RUNID, list = r.survey.list.slice(0, 40), q = AylaCalc.normalizeAddress($('q').value.trim(), GU), [gu] = RES.key.split(' ');
   GEOQ = []; TARGET = null; TFAIL = false; TAPPROX = false;
@@ -581,7 +581,7 @@ function placeMap(r) {
     if (pts.length) MAP.fitBounds(L.latLngBounds(pts).pad(0.15), { maxZoom: 16 });
     document.querySelectorAll('#survey tr').forEach(tr => { const c = list.find(x => x.key === tr.dataset.key); if (c) tr.querySelector('.dist').textContent = distText(c); });
     const found = list.filter(c => geoOf(c)).length, waiting = list.filter(c => !(c.key in GEO)).length;
-    $('mapNote').textContent = (GEODOWN ? `위치 찾기 서비스가 응답하지 않아요 (${found}개 표시). 잠시 뒤 다시 조회해 주세요` : waiting ? `위치 찾는 중 (${found}/${list.length})` : `${found}개 단지 표시`) + (TAPPROX ? ' · 대상은 대략 위치예요. 도로명 주소로 넣으면 정확해요' : '');
+    $('mapNote').textContent = (GEODOWN ? `위치 서비스 응답 없음 (${found}개 표시)` : waiting ? `위치 찾는 중 (${found}/${list.length})` : `${found}개 단지 표시`) + (TAPPROX ? ' · 대상 위치는 대략값' : '');
   };
   const rm = q.match(/([가-힣0-9]+(?:로|길))\s*(\d+(?:-\d+)?)/), jm = q.match(/([가-힣0-9]+(?:동|가))\s*(\d+(?:-\d+)?)(?!\S*(?:로|길))/);
   const tq = '서울특별시 ' + gu + ' ' + (rm ? rm[1] + ' ' + rm[2] : jm ? jm[1] + ' ' + jm[2] : q.replace(/서울특별시|서울시|서울/g, '').replace(gu, '').trim());
@@ -618,7 +618,7 @@ function buildReport() {
   const title = $('q').value.trim(), ym = `${now.getFullYear()}. ${String(now.getMonth() + 1).padStart(2, '0')}`;
   const typeTxt = TYPES.map(x => `${fmt(Math.round(x.m2 / A.pyeong * 10) / 10, 1).replace(/\.0$/, '')}평 ${x.units}세대`).join(', ');
   const area = AREA.map(a => a.split(' ')[1] || a).join('·');
-  let pno = 1; const sheet = (crumb, k, h, body) => `<section class="sheet"><div class="crumb">${crumb}</div><div class="pno">${++pno}</div><h3><span class="k">${k}</span>${h}</h3>${body}<div class="foot"><span>실거래 기준 추정치이며, 실제 조건은 협의로 정해져요.</span><img src="img/logo-orange.png" alt=""></div></section>`;
+  let pno = 1; const sheet = (crumb, k, h, body) => `<section class="sheet"><div class="crumb">${crumb}</div><div class="pno">${++pno}</div><h3><span class="k">${k}</span>${h}</h3>${body}<div class="foot"><span>실거래 기준 추정치 · 실제 조건은 협의</span><img src="img/logo-orange.png" alt=""></div></section>`;
   const prem = s.market ? s.fix / s.market - 1 : 0, mgp = s.market ? s.mg / s.market - 1 : 0;
   const cover = `<section class="sheet cover"><div class="eyebrow">Co-Living Operations Review</div><h2>${esc(title)}<br>아일라 공유주거 제안가 산출</h2><div class="bar"></div>
     <div class="meta">${esc(guName)} ${esc(dongName)} · 총 ${fmt(G.U)}세대<br>${esc(typeTxt)}</div><img class="chars" src="img/chars-row.png" alt="">
