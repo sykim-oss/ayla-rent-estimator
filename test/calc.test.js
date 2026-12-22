@@ -16,7 +16,7 @@ for (const [k, v] of Object.entries(expect)) {
 }
 // 페이지 흐름: 주소만 넣었을 때 (예시 버튼과 같은 입력)
 const { resolveAddress, suggestArea } = require('../web/calc.js');
-const GU = Object.keys(A.regionWeights);
+const GU = [...new Set(data.deals.map(d => d.gu))];
 const res = resolveAddress('성동구 성수동2가 아차산로5길 26', data.deals, GU);
 const areaKeys = suggestArea(res.key, data.deals, 15, d => d.kind === '오피스텔');
 const r2 = compute(data.deals, Object.assign({}, inp, { areaKeys }), A);
