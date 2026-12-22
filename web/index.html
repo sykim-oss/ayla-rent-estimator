@@ -103,7 +103,14 @@
   .cover .bottom img { height: 11mm; display: block; margin-left: auto; margin-bottom: 3mm; }
   .cover .chars { position: absolute; right: 22mm; bottom: 40mm; width: 120mm; filter: invert(1); opacity: .35; }
   #rMap #map { height: 118mm !important; border-radius: 0; }
+  body.preview { background: #8a8580; }
+  body.preview > *:not(#report) { display: none !important; }
+  body.preview #report { display: block; padding: 20px 0; }
+  body.preview .sheet { margin: 0 auto 20px; box-shadow: 0 2px 12px rgba(0,0,0,.25); }
+  .pbar { display: none; }
+  body.preview .pbar { display: flex; position: fixed; top: 12px; right: 16px; gap: 8px; z-index: 10; }
   @media print {
+    .pbar { display: none !important; }
     body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body > *:not(#report) { display: none !important; }
     #report { display: block; }
@@ -139,7 +146,7 @@
         <div class="actions">
           <button class="btn ghost" id="dlSummary" type="button">결과 CSV</button>
           <button class="btn ghost" id="dlDeals" type="button">근거 거래 CSV</button>
-          <button class="btn ghost" id="print" type="button">인쇄·PDF</button>
+          <button class="btn ghost" id="print" type="button">제안서 양식·PDF</button>
           <button class="btn ghost" id="share" type="button">링크 복사</button>
         </div>
       </div>
@@ -324,9 +331,9 @@ async function init() {
   $('example').addEventListener('click', example);
   $('dlSummary').addEventListener('click', dlSummary);
   $('dlDeals').addEventListener('click', dlDeals);
-  $('print').addEventListener('click', printReport);
-  window.addEventListener('beforeprint', () => { if (LAST && !PRINTING) { buildReport(); mapToReport(true); } });
-  window.addEventListener('afterprint', () => { mapToReport(false); PRINTING = false; });
+  $('print').addEventListener('click', () => showPreview(true));
+  window.addEventListener('beforeprint', () => { if (LAST && !PRINTING && !document.body.classList.contains('preview')) { buildReport(); mapToReport(true); } });
+  window.addEventListener('afterprint', () => { if (!document.body.classList.contains('preview')) mapToReport(false); PRINTING = false; });
   $('share').addEventListener('click', () => { navigator.clipboard.writeText(location.href).then(() => { $('share').textContent = '복사됨'; setTimeout(() => $('share').textContent = '링크 복사', 1500); }); });
   $('openSettings').addEventListener('click', () => showSettings($('settings').hidden));
   $('closeSettings').addEventListener('click', () => showSettings(false));
@@ -342,6 +349,7 @@ async function init() {
     if (TYPES[0]) { $('m2').value = TYPES[0].m2; $('units').value = TYPES[0].units; }
     if (p.get('area')) AREA = p.get('area').split('|');
     search(!!p.get('area'));
+    if (p.get('view') === 'report') setTimeout(() => showPreview(true), 2500);
   }
 }
 function example() { $('q').value = '성동구 성수동2가 아차산로5길 26'; $('m2').value = 15; $('units').value = 150; TYPES = []; search(); }
@@ -474,10 +482,11 @@ function renderCharts(G) {
 }
 // 지도: OpenStreetMap, 좌표는 Nominatim으로 그때그때 찾고 이 브라우저에 저장 (1초에 1건)
 const GEO_KEY = 'ayla-geo-v2', COLORS = { '채택': '#04987f', '프리미엄': '#d97706', '저가': '#9aa0a6', '소규모': '#c4c8cc' };
-let GEO = {}, MAP = null, MLAYER = null, GEOQ = [], GEOBUSY = false, RUNID = 0, TARGET = null, TFAIL = false, TAPPROX = false;
+let GEODOWN = false, GEO = {}, MAP = null, MLAYER = null, GEOQ = [], GEOBUSY = false, RUNID = 0, TARGET = null, TFAIL = false, TAPPROX = false;
 try { GEO = JSON.parse(localStorage.getItem(GEO_KEY)) || {}; } catch (e) { GEO = {}; }
 function geocode(key, q, gu, cb) {
   if (key in GEO) { cb(GEO[key]); return; }
+  if (GEODOWN) { cb(null); return; }
   GEOQ.push({ key, q, gu, cb }); pumpGeo();
 }
 function pumpGeo() {
@@ -485,9 +494,9 @@ function pumpGeo() {
   const { key, q, gu, cb } = GEOQ.shift();
   const done = v => { if (v !== undefined) { GEO[key] = v; try { localStorage.setItem(GEO_KEY, JSON.stringify(GEO)); } catch (e) {} } cb(v || null); setTimeout(() => { GEOBUSY = false; pumpGeo(); }, 1100); };
   fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ format: 'json', countrycodes: 'kr', limit: 1, 'accept-language': 'ko', q }))
-    .then(x => x.json()).then(a => { const h = a && a[0]; if (!h) return done(null);
+    .then(x => { if (!x.ok) throw new Error(x.status); return x.json(); }).then(a => { const h = a && a[0]; if (!h) return done(null);
       const lat = +h.lat, lng = +h.lon, ok = lat > 37.4 && lat < 37.72 && lng > 126.75 && lng < 127.2 && (!gu || (h.display_name || '').includes(gu));
-      done(ok ? [lat, lng, (h.class === 'place' || h.class === 'boundary') ? 1 : 0] : null); }).catch(() => done(undefined));
+      done(ok ? [lat, lng, (h.class === 'place' || h.class === 'boundary') ? 1 : 0] : null); }).catch(() => { GEODOWN = true; const rest = GEOQ.splice(0); done(undefined); rest.forEach(x => x.cb(null)); });
 }
 // 주소 검색이 엉뚱한 곳을 돌려준 단지는 빼요: 다른 단지들 가운데점에서 2km 넘게, 보통 거리의 3배 넘게 떨어진 경우
 let OUTLIER = new Set();
@@ -518,7 +527,7 @@ function placeMap(r) {
     if (pts.length) MAP.fitBounds(L.latLngBounds(pts).pad(0.15), { maxZoom: 16 });
     document.querySelectorAll('#survey tr').forEach(tr => { const c = list.find(x => x.key === tr.dataset.key); if (c) tr.querySelector('.dist').textContent = distText(c); });
     const found = list.filter(c => geoOf(c)).length, waiting = list.filter(c => !(c.key in GEO)).length;
-    $('mapNote').textContent = (waiting ? `위치 찾는 중 (${found}/${list.length})` : `${found}개 단지 표시`) + (TAPPROX ? ' · 대상은 대략 위치예요. 도로명 주소로 넣으면 정확해요' : '');
+    $('mapNote').textContent = (GEODOWN ? `위치 찾기 서비스가 응답하지 않아요 (${found}개 표시). 잠시 뒤 다시 조회해 주세요` : waiting ? `위치 찾는 중 (${found}/${list.length})` : `${found}개 단지 표시`) + (TAPPROX ? ' · 대상은 대략 위치예요. 도로명 주소로 넣으면 정확해요' : '');
   };
   const rm = q.match(/([가-힣0-9]+(?:로|길))\s*(\d+(?:-\d+)?)/), jm = q.match(/([가-힣0-9]+(?:동|가))\s*(\d+(?:-\d+)?)(?!\S*(?:로|길))/);
   const tq = '서울특별시 ' + gu + ' ' + (rm ? rm[1] + ' ' + rm[2] : jm ? jm[1] + ' ' + jm[2] : q.replace(/서울특별시|서울시|서울/g, '').replace(gu, '').trim());
@@ -537,6 +546,12 @@ function mapToReport(on) {
   if (on && slot) { if (!MAPHOME) MAPHOME = m.parentNode; slot.appendChild(m); }
   else if (!on && MAPHOME && m.parentNode !== MAPHOME) { MAPHOME.insertBefore(m, MAPHOME.querySelector('.legend')); }
   MAP.invalidateSize(); const pts = []; MLAYER.eachLayer(l => l.getLatLng && pts.push(l.getLatLng())); if (pts.length) MAP.fitBounds(L.latLngBounds(pts).pad(0.12), { maxZoom: 16 });
+}
+function showPreview(on) {
+  document.body.classList.toggle('preview', on);
+  if (on) { buildReport(); $('report').insertAdjacentHTML('afterbegin', '<div class="pbar"><button class="btn" type="button" onclick="window.print()">인쇄·PDF 저장</button><button class="btn ghost" type="button" onclick="showPreview(false)">닫기</button></div>'); mapToReport(true); }
+  else mapToReport(false);
+  window.scrollTo(0, 0);
 }
 function printReport() {
   if (!LAST) return; PRINTING = true; buildReport(); mapToReport(true);
