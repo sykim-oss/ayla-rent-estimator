@@ -14,4 +14,12 @@ for (const [k, v] of Object.entries(expect)) {
   const ok = Math.abs(got - v) < 0.001 * Math.max(1, Math.abs(v)); bad += !ok;
   console.log(k, got.toFixed(4), v, ok ? 'OK' : 'FAIL');
 }
+// 페이지 흐름: 주소만 넣었을 때 (예시 버튼과 같은 입력)
+const { resolveAddress, suggestArea } = require('../web/calc.js');
+const GU = Object.keys(A.regionWeights);
+const res = resolveAddress('성동구 성수동2가 아차산로5길 26', data.deals, GU);
+const areaKeys = suggestArea(res.key, data.deals, 15, d => d.kind === '오피스텔');
+const r2 = compute(data.deals, Object.assign({}, inp, { areaKeys }), A);
+const ok2 = res.key === '성동구 성수동2가' && Math.abs(r2.all.fix - 117.0909) < 0.01 && r2.all.n === 19; bad += !ok2;
+console.log('주소 흐름', res, areaKeys, r2.all.n, r2.all.fix.toFixed(2), ok2 ? 'OK' : 'FAIL');
 process.exit(bad ? 1 : 0);

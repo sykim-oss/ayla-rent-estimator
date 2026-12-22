@@ -30,7 +30,8 @@
       const conv = d.rent + d.dep * A.conversionRate / 12;
       const dist = (origin && d.lat != null) ? haversine(origin, d) : null;
       const mode = inp.areaMode || '반경';
-      const inArea = mode === '동' ? (inp.dongs || []).includes(d.dong) && (!inp.gu || d.gu === inp.gu || (inp.gus || []).includes(d.gu))
+      const inArea = inp.areaKeys ? inp.areaKeys.includes(d.gu + ' ' + d.dong)
+        : mode === '동' ? (inp.dongs || []).includes(d.dong) && (!inp.gu || d.gu === inp.gu || (inp.gus || []).includes(d.gu))
         : mode === '구' ? [inp.gu].concat(inp.gus || []).includes(d.gu)
         : (dist == null ? !origin : dist <= inp.radius);   // 반경: 좌표 없는 데이터는 좌표 입력이 없을 때만 포함
       const inBase = inArea &&
@@ -63,6 +64,73 @@
       vsBand: { fix: bandCol.market ? allCol.fix / bandCol.market - 1 : 0, mg: bandCol.market ? allCol.mg / bandCol.market - 1 : 0 },
       lowSample: band.length < A.minSample };
   }
-  const api = { compute, trimmean, haversine };
+  // 주소 문자열 -> 구·동 찾기 (거래 데이터의 지번 주소·도로명·단지명으로 찾음, 외부 서비스 없음)
+  function resolveAddress(q, deals, guList) {
+    const raw = String(q || '').replace(/서울특별시|서울시|서울/g, ' ').replace(/[(),]/g, ' ').trim();
+    const toks = raw.split(/\s+/).filter(Boolean);
+    let gu = null;
+    for (const t of toks) { const g = guList.find(x => x === t || x === t + '구'); if (g) gu = g; }
+    const pool = gu ? deals.filter(d => d.gu === gu) : deals;
+    const key = d => d.gu + ' ' + d.dong;
+    const tally = arr => { const m = new Map(); arr.forEach(d => m.set(key(d), (m.get(key(d)) || 0) + 1)); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+    const pick = (arr, how) => { const t = tally(arr); return t.length ? { key: t[0][0], how } : null; };
+    const dongs = [...new Set(pool.map(d => d.dong))];
+    for (let i = 0; i < toks.length; i++) {
+      let t = toks[i];
+      const alt = t.replace(/^(.+?)(\d+가)$/, (m, a, b) => a.endsWith('동') ? m : a + '동' + b);
+      const exact = dongs.find(x => x === t || x === alt);
+      if (exact) {
+        const jib = toks[i + 1] && /^\d+(-\d+)?$/.test(toks[i + 1]) ? toks[i + 1] : null;
+        const hit = jib ? pool.filter(d => d.dong === exact && d.addr.endsWith(' ' + jib)) : [];
+        return pick(hit.length ? hit : pool.filter(d => d.dong === exact), hit.length ? '지번' : '동 이름');
+      }
+      const stem = dongs.filter(x => x.replace(/\d+가$|\d+동$/, '') === t || x.replace(/\d+가$|\d+동$/, '') === t + '동');
+      if (stem.length) return pick(pool.filter(d => stem.includes(d.dong)), '동 이름');
+    }
+    const ri = toks.findIndex(t => /(로|길)$/.test(t));
+    if (ri >= 0) {
+      const road = toks[ri], num = toks[ri + 1] && /^\d+(-\d+)?$/.test(toks[ri + 1]) ? toks[ri + 1] : null;
+      const rd = d => (d.road || '').split(' ')[0];
+      const full = num ? pool.filter(d => d.road === road + ' ' + num) : [];
+      if (full.length) return pick(full, '도로명 주소');
+      const same = pool.filter(d => rd(d) === road);
+      if (same.length && num) {
+        const bn = d => parseInt(((d.road || '').split(' ')[1] || '0'), 10), want = parseInt(num, 10);
+        const best = Math.min(...same.map(d => Math.abs(bn(d) - want)));
+        return pick(same.filter(d => Math.abs(bn(d) - want) === best), '가까운 건물번호');
+      }
+      if (same.length) return pick(same, '도로명');
+      const base = road.replace(/\d+[가-힣]?(번)?길$/, ''), n = parseInt((road.match(/(\d+)[가-힣]?(번)?길$/) || [])[1] || '0', 10);
+      const cand = pool.filter(d => rd(d).startsWith(base) && rd(d).length > 0);
+      if (cand.length) {
+        const dist = d => { const m = rd(d).match(/(\d+)[가-힣]?(번)?길$/); return Math.abs((m ? parseInt(m[1], 10) : 0) - n); };
+        const best = Math.min(...cand.map(dist));
+        return pick(cand.filter(d => dist(d) === best), '가까운 도로명');
+      }
+    }
+    const nm = toks.join(' ');
+    if (nm.length >= 2) { const byName = pool.filter(d => d.name && d.name.replace(/\s/g, '').includes(nm.replace(/\s/g, ''))); if (byName.length) return pick(byName, '단지명'); }
+    return null;
+  }
+  // 기준 동에서 시작해 같은 이름 계열 동, 같은 도로를 쓰는 동 순으로 표본이 minN 이상 될 때까지 넓힘
+  function suggestArea(primaryKey, deals, minN, kindFilter) {
+    const [gu, dong] = primaryKey.split(' ');
+    const ok = d => !kindFilter || kindFilter(d);
+    const count = k => deals.filter(d => ok(d) && d.gu + ' ' + d.dong === k).length;
+    const keys = [primaryKey];
+    const total = () => keys.reduce((s, k) => s + count(k), 0);
+    const stem = dong.replace(/\d+가$|\d+동$/, '');
+    const sib = [...new Set(deals.filter(d => d.gu === gu && d.dong !== dong && d.dong.replace(/\d+가$|\d+동$/, '') === stem).map(d => d.gu + ' ' + d.dong))];
+    sib.forEach(k => { if (total() < minN && !keys.includes(k)) keys.push(k); });
+    if (total() < minN) {
+      const rb = d => (d.road || '').split(' ')[0].replace(/\d+[가-힣]?(번)?길$/, '');
+      const roads = new Set(deals.filter(d => d.gu + ' ' + d.dong === primaryKey).map(rb).filter(Boolean));
+      const m = new Map();
+      deals.filter(d => ok(d) && roads.has(rb(d))).forEach(d => { const k = d.gu + ' ' + d.dong; if (!keys.includes(k)) m.set(k, (m.get(k) || 0) + 1); });
+      [...m.entries()].sort((a, b) => b[1] - a[1]).forEach(([k]) => { if (total() < minN) keys.push(k); });
+    }
+    return keys;
+  }
+  const api = { compute, trimmean, haversine, resolveAddress, suggestArea };
   if (typeof module !== 'undefined') module.exports = api; else root.AylaCalc = api;
 })(this);
