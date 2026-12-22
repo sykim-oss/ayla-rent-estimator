@@ -430,7 +430,7 @@ function renderCharts(G) {
     (cr != null && cr > 0 ? `. 달성률 ${Math.round(cr * 100)}% 넘으면 MG 구조가 건물주에게 유리` : '');
 }
 // 지도: OpenStreetMap, 좌표는 Nominatim으로 그때그때 찾고 이 브라우저에 저장 (1초에 1건)
-const GEO_KEY = 'ayla-geo-v1', COLORS = { '채택': '#2f6f4f', '프리미엄': '#d97706', '저가': '#9aa0a6', '소규모': '#c4c8cc' };
+const GEO_KEY = 'ayla-geo-v2', COLORS = { '채택': '#2f6f4f', '프리미엄': '#d97706', '저가': '#9aa0a6', '소규모': '#c4c8cc' };
 let GEO = {}, MAP = null, MLAYER = null, GEOQ = [], GEOBUSY = false, RUNID = 0, TARGET = null, TFAIL = false, TAPPROX = false;
 try { GEO = JSON.parse(localStorage.getItem(GEO_KEY)) || {}; } catch (e) { GEO = {}; }
 function geocode(key, q, gu, cb) {
@@ -444,7 +444,7 @@ function pumpGeo() {
   fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ format: 'json', countrycodes: 'kr', limit: 1, 'accept-language': 'ko', q }))
     .then(x => x.json()).then(a => { const h = a && a[0]; if (!h) return done(null);
       const lat = +h.lat, lng = +h.lon, ok = lat > 37.4 && lat < 37.72 && lng > 126.75 && lng < 127.2 && (!gu || (h.display_name || '').includes(gu));
-      done(ok ? [lat, lng] : null); }).catch(() => done(undefined));
+      done(ok ? [lat, lng, (h.class === 'place' || h.class === 'boundary') ? 1 : 0] : null); }).catch(() => done(undefined));
 }
 function distText(c) { const g = GEO[c.key]; return TARGET && g ? fmt(AylaCalc.haversine({ lat: TARGET[0], lng: TARGET[1] }, { lat: g[0], lng: g[1] })) + 'm' : ''; }
 function placeMap(r) {
@@ -458,19 +458,19 @@ function placeMap(r) {
     list.forEach(c => { const g = GEO[c.key]; if (!g) return; pts.push(g);
       L.circleMarker(g, { radius: 5 + Math.min(c.n, 12) * 0.7, color: '#fff', weight: 1.5, fillColor: COLORS[c.cls], fillOpacity: .9 }).addTo(MLAYER)
         .bindTooltip(`<b>${esc(c.name)}</b><br>${c.n}건 · 평균 ${fmt(c.m2, 1)}㎡<br>평당 ${fmt(c.nocPy, 1)}만원 · ${CLS[c.cls]}`); });
-    if (!TARGET && TFAIL) { const hit = list.find(c => c.road && q.includes(c.road) && GEO[c.key]) || list.find(c => c.cls === '채택' && GEO[c.key]); if (hit) { TARGET = GEO[hit.key]; TAPPROX = true; } }
+    if (!TARGET && TFAIL) { const hit = list.find(c => c.road && q.includes(c.road) && GEO[c.key]) || list.find(c => c.cls === '채택' && GEO[c.key]); if (hit) { TARGET = GEO[hit.key].slice(0, 2); TAPPROX = true; } }
     if (TARGET) { pts.push(TARGET); [500, 1000].forEach(m => L.circle(TARGET, { radius: m, color: '#d1242f', weight: 1, dashArray: '4 6', fill: false }).addTo(MLAYER));
-      L.circleMarker(TARGET, { radius: 9, color: '#fff', weight: 2, fillColor: '#d1242f', fillOpacity: 1 }).addTo(MLAYER).bindTooltip(TAPPROX ? '대상 (근처 단지 기준)' : '대상', { permanent: true, direction: 'top', offset: [0, -8] }); }
+      L.circleMarker(TARGET, { radius: 9, color: '#fff', weight: 2, fillColor: '#d1242f', fillOpacity: 1 }).addTo(MLAYER).bindTooltip(TAPPROX ? '대상 (대략 위치)' : '대상', { permanent: true, direction: 'top', offset: [0, -8] }); }
     if (pts.length) MAP.fitBounds(L.latLngBounds(pts).pad(0.15), { maxZoom: 16 });
     document.querySelectorAll('#survey tr').forEach(tr => { const c = list.find(x => x.key === tr.dataset.key); if (c) tr.querySelector('.dist').textContent = distText(c); });
     const found = list.filter(c => GEO[c.key]).length, waiting = list.filter(c => !(c.key in GEO)).length;
-    $('mapNote').textContent = waiting ? `위치 찾는 중 (${found}/${list.length})` : `${found}개 단지 표시`;
+    $('mapNote').textContent = (waiting ? `위치 찾는 중 (${found}/${list.length})` : `${found}개 단지 표시`) + (TAPPROX ? ' · 대상은 대략 위치예요. 도로명 주소로 넣으면 정확해요' : '');
   };
   const rm = q.match(/([가-힣0-9]+(?:로|길))\s*(\d+(?:-\d+)?)/), jm = q.match(/([가-힣0-9]+(?:동|가))\s*(\d+(?:-\d+)?)(?!\S*(?:로|길))/);
   const tq = '서울특별시 ' + gu + ' ' + (rm ? rm[1] + ' ' + rm[2] : jm ? jm[1] + ' ' + jm[2] : q.replace(/서울특별시|서울시|서울/g, '').replace(gu, '').trim());
   geocode('Q|' + tq, tq, gu, v => {
     if (id !== RUNID) return;
-    if (v) TARGET = v; else TFAIL = true;
+    if (v) { TARGET = v; TAPPROX = !!v[2]; } else TFAIL = true;
     draw();
     list.forEach(c => geocode(c.key, `서울특별시 ${c.gu} ${c.road || c.dong + ' ' + c.name}`, c.gu, () => draw()));
   });
