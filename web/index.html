@@ -418,13 +418,13 @@ function renderCharts(G) {
     return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="${b[2]}"/><text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="13" font-weight="700">${fmt(b[1])}</text><text x="${x + bw / 2}" y="${H + 18}" text-anchor="middle" font-size="12" fill="#555">${b[0]}</text>`; }).join('') + `<line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="#ccc"/></svg>`;
   $('barsNote').textContent = `개별 임대 = 시장 환산월세 × (1-공실 ${Math.round(A.vacancy * 100)}%). 목표 = 판매가 MG +${Math.round((A.targetMarkup ?? 0.3) * 100)}%일 때 MG + 초과분 ${Math.round(A.rs * 100)}%`;
   const pts = G.achieve, LW = 420, LH = 200, P = 34, ys = pts.flatMap(a => [a.owner, a.fixed]), ymax = Math.max(...ys) * 1.1, ymin = Math.min(...ys) * 0.85;
-  const X = i => P + i * (LW - P - 10) / (pts.length - 1), Y = v => 10 + (ymax - v) / (ymax - ymin) * (LH - 20);
+  const X = i => P + i * (LW - P - 34) / (pts.length - 1), Y = v => 10 + (ymax - v) / (ymax - ymin) * (LH - 20);
   const path = f => pts.map((a, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(a[f]).toFixed(1)).join(' ');
   $('lines').innerHTML = `<svg viewBox="0 0 ${LW} ${LH + 28}" width="100%" role="img" aria-label="달성률별 건물주 월 수취">` +
     `<path d="${path('fixed')}" stroke="#2f6f4f" stroke-width="2" stroke-dasharray="6 5" fill="none"/><path d="${path('owner')}" stroke="#d97706" stroke-width="2.5" fill="none"/>` +
     pts.map((a, i) => `<circle cx="${X(i)}" cy="${Y(a.owner)}" r="3.5" fill="#d97706"/><text x="${X(i)}" y="${LH + 18}" text-anchor="middle" font-size="11" fill="#555">${Math.round(a.p * 100)}%</text>` +
       (i % 2 === 0 || i === pts.length - 1 ? `<text x="${X(i)}" y="${Y(a.owner) - 8}" text-anchor="middle" font-size="11">${fmt(a.owner)}</text>` : '')).join('') +
-    `<text x="${LW - 10}" y="${Y(pts[0].fixed) - 6}" text-anchor="end" font-size="11" fill="#2f6f4f">고정 ${fmt(pts[0].fixed)}</text><line x1="${P}" y1="${LH}" x2="${LW - 10}" y2="${LH}" stroke="#ccc"/></svg>`;
+    `<text x="${LW - 34}" y="${Y(pts[0].fixed) - 6}" text-anchor="end" font-size="11" fill="#2f6f4f">고정 ${fmt(pts[0].fixed)}</text><line x1="${P}" y1="${LH}" x2="${LW - 34}" y2="${LH}" stroke="#ccc"/></svg>`;
   const cr = t.cross;
   $('linesNote').textContent = `주황 = MG + 초과분 ${Math.round(A.rs * 100)}%, 점선 = 고정임차료. 100% = 월 매출 ${fmt(t.rev)}만원` +
     (cr != null && cr > 0 ? `. 달성률 ${Math.round(cr * 100)}% 넘으면 MG 구조가 건물주에게 유리` : '');
