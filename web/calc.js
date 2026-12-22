@@ -53,16 +53,45 @@
     }
     const bandCol = col(band, trimmean(band, 2 * A.trim), A.band.fixPremium, A.band.mgPremium);
     const allCol = col(all, mean(all), A.all.fixPremium, A.all.mgPremium);
-    const sel = inp.basis === '면적대' ? bandCol : allCol;
+    const survey = complexSurvey(rows.filter(r => r.inBase), (A.complex || {}).minDeals || 5, (A.complex || {}).band ?? 0.2);
+    const cxNocs = rows.filter(r => r.inBase && survey.adoptedKeys.has(complexKey(r))).map(r => r.nocPy);
+    const cxCol = col(cxNocs, mean(cxNocs), A.all.fixPremium, A.all.mgPremium);
+    const sel = inp.basis === '면적대' ? bandCol : inp.basis === '단지' ? cxCol : allCol;
     const scenarios = A.targetScenarios.map(p => ({ p, rent: allCol.market * (1 + p), month: allCol.market * (1 + p) * inp.units }));
     const sens = A.saleMarkups.map(x => {
       const price = sel.mg * (1 + x), rev = price * inp.units * (1 - A.vacancy);
       const landlord = sel.mgMonth + A.rs * Math.max(0, rev - sel.mgMonth);
       return { x, price, rev, landlord, gpMgRs: rev - landlord, gpFixed: rev - sel.fixMonth };
     });
-    return { unitPy, rows, band: bandCol, all: allCol, sel, scenarios, sens,
+    const tgt = A.targetMarkup ?? 0.3, tPrice = sel.mg * (1 + tgt), tRev = tPrice * inp.units * (1 - A.vacancy);
+    const owner = rev => sel.mgMonth + A.rs * Math.max(0, rev - sel.mgMonth);
+    const achieve = [0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3].map(p => ({ p, rev: tRev * p, perUnit: inp.units ? tRev * p / inp.units / (1 - A.vacancy) : 0, owner: owner(tRev * p), fixed: sel.fixMonth }));
+    const crossRev = A.rs > 0 ? sel.mgMonth + (sel.fixMonth - sel.mgMonth) / A.rs : null;
+    const target = { markup: tgt, price: tPrice, rev: tRev, owner: owner(tRev), cross: tRev && crossRev != null ? crossRev / tRev : null,
+      solo: sel.market * (1 - A.vacancy) };
+    return { unitPy, rows, band: bandCol, all: allCol, cx: cxCol, survey, sel, scenarios, sens, achieve, target,
       vsBand: { fix: bandCol.market ? allCol.fix / bandCol.market - 1 : 0, mg: bandCol.market ? allCol.mg / bandCol.market - 1 : 0 },
       lowSample: band.length < A.minSample };
+  }
+  const complexKey = d => d.gu + '|' + (d.road || d.name);
+  // 단지별 시세 조사: 거래 minDeals건 이상 단지의 평당 중위값 ±band 안을 채택, 위는 신축·프리미엄, 아래는 구축·저가로 제외
+  function complexSurvey(rows, minDeals, band) {
+    const m = new Map();
+    rows.forEach(r => { const k = complexKey(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+    const list = [...m.entries()].map(([key, rs]) => {
+      const names = new Map(); rs.forEach(r => names.set(r.name, (names.get(r.name) || 0) + 1));
+      const name = [...names.entries()].sort((a, b) => b[1] - a[1])[0][0];
+      return { key, name, gu: rs[0].gu, dong: rs[0].dong, road: rs[0].road || '', n: rs.length,
+        m2: mean(rs.map(r => r.m2)), conv: mean(rs.map(r => r.conv)), nocPy: mean(rs.map(r => r.nocPy)) };
+    });
+    const big = list.filter(c => c.n >= minDeals), M = median(big.map(c => c.nocPy));
+    list.forEach(c => { c.cls = c.n < minDeals ? '소규모' : c.nocPy > M * (1 + band) ? '프리미엄' : c.nocPy < M * (1 - band) ? '저가' : '채택'; });
+    list.sort((a, b) => (a.cls === '채택' ? 0 : 1) - (b.cls === '채택' ? 0 : 1) || b.nocPy - a.nocPy);
+    const grp = cls => { const cs = list.filter(c => cls.includes(c.cls)), n = cs.reduce((t, c) => t + c.n, 0);
+      return { count: cs.length, n, nocPy: n ? cs.reduce((t, c) => t + c.nocPy * c.n, 0) / n : 0,
+        lo: cs.length ? Math.min(...cs.map(c => c.nocPy)) : 0, hi: cs.length ? Math.max(...cs.map(c => c.nocPy)) : 0 }; };
+    return { list, median: M, minDeals, band, adopted: grp(['채택']), premium: grp(['프리미엄']), low: grp(['저가', '소규모']),
+      adoptedKeys: new Set(list.filter(c => c.cls === '채택').map(c => c.key)) };
   }
   // 주소 문자열 -> 구·동 찾기 (거래 데이터의 지번 주소·도로명·단지명으로 찾음, 외부 서비스 없음)
   function resolveAddress(q, deals, guList) {
@@ -131,6 +160,6 @@
     }
     return keys;
   }
-  const api = { compute, trimmean, haversine, resolveAddress, suggestArea };
+  const api = { compute, trimmean, haversine, resolveAddress, suggestArea, complexSurvey, complexKey };
   if (typeof module !== 'undefined') module.exports = api; else root.AylaCalc = api;
 })(this);
